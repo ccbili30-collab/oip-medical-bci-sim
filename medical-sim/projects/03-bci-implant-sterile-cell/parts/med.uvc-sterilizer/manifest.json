@@ -1,0 +1,377 @@
+{
+  "id": "med.uvc-sterilizer",
+  "name": "ISO-5 UV-C Sterilization Tunnel",
+  "category": "Medical",
+  "description": "Cleanroom 254nm UV-C germicidal tunnel with live dose verification, violet tube array lamps, and cargo sterility marking.",
+  "geometry": {
+    "kind": "rig",
+    "links": [
+      {
+        "name": "legFL",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.1,
+            0.86,
+            0.1
+          ]
+        },
+        "offset": [
+          -0.55,
+          0.43,
+          -0.52
+        ],
+        "color": [
+          0.52,
+          0.59,
+          0.67
+        ],
+        "metalness": 0.55,
+        "roughness": 0.3
+      },
+      {
+        "name": "legFR",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.1,
+            0.86,
+            0.1
+          ]
+        },
+        "offset": [
+          -0.55,
+          0.43,
+          0.52
+        ],
+        "color": [
+          0.52,
+          0.59,
+          0.67
+        ],
+        "metalness": 0.55,
+        "roughness": 0.3
+      },
+      {
+        "name": "legBL",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.1,
+            0.86,
+            0.1
+          ]
+        },
+        "offset": [
+          0.55,
+          0.43,
+          -0.52
+        ],
+        "color": [
+          0.52,
+          0.59,
+          0.67
+        ],
+        "metalness": 0.55,
+        "roughness": 0.3
+      },
+      {
+        "name": "legBR",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.1,
+            0.86,
+            0.1
+          ]
+        },
+        "offset": [
+          0.55,
+          0.43,
+          0.52
+        ],
+        "color": [
+          0.52,
+          0.59,
+          0.67
+        ],
+        "metalness": 0.55,
+        "roughness": 0.3
+      },
+      {
+        "name": "hoodTop",
+        "shape": {
+          "kind": "box",
+          "size": [
+            1.3,
+            0.12,
+            1.16
+          ]
+        },
+        "offset": [
+          0,
+          1.34,
+          0
+        ],
+        "color": [
+          0.88,
+          0.92,
+          0.96
+        ],
+        "metalness": 0.12,
+        "roughness": 0.32
+      },
+      {
+        "name": "wallBack",
+        "shape": {
+          "kind": "box",
+          "size": [
+            1.3,
+            0.44,
+            0.06
+          ]
+        },
+        "offset": [
+          0,
+          1.06,
+          -0.55
+        ],
+        "color": [
+          0.88,
+          0.92,
+          0.96
+        ],
+        "metalness": 0.12,
+        "roughness": 0.35
+      },
+      {
+        "name": "viewWindow",
+        "shape": {
+          "kind": "box",
+          "size": [
+            1.14,
+            0.36,
+            0.03
+          ]
+        },
+        "offset": [
+          0,
+          1.06,
+          0.54
+        ],
+        "color": [
+          0.22,
+          0.14,
+          0.52
+        ],
+        "opacity": 0.42,
+        "outline": [
+          0.55,
+          0.35,
+          1
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "uvcTube1",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.025,
+          "height": 1.06
+        },
+        "offset": [
+          0,
+          1.24,
+          -0.22
+        ],
+        "rotation": [
+          0,
+          0,
+          1.57079633
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.48,
+              0.14,
+              1
+            ],
+            "offColor": [
+              0.03,
+              0.02,
+              0.06
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "uvcTube2",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.025,
+          "height": 1.06
+        },
+        "offset": [
+          0,
+          1.24,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          1.57079633
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.48,
+              0.14,
+              1
+            ],
+            "offColor": [
+              0.03,
+              0.02,
+              0.06
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "uvcTube3",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.025,
+          "height": 1.06
+        },
+        "offset": [
+          0,
+          1.24,
+          0.22
+        ],
+        "rotation": [
+          0,
+          0,
+          1.57079633
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.48,
+              0.14,
+              1
+            ],
+            "offColor": [
+              0.03,
+              0.02,
+              0.06
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "sterileReady",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.04,
+          "height": 0.06
+        },
+        "offset": [
+          0.48,
+          1.43,
+          0.42
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.06,
+              0.88,
+              0.28
+            ],
+            "offColor": [
+              0.03,
+              0.02,
+              0.06
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "uvcScreenBg",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.84,
+            0.18,
+            0.025
+          ]
+        },
+        "offset": [
+          0,
+          1.34,
+          0.59
+        ],
+        "color": [
+          0.012,
+          0.024,
+          0.042
+        ],
+        "metalness": 0.1,
+        "roughness": 0.3,
+        "collision": "none"
+      },
+      {
+        "name": "uvcHudLabel",
+        "shape": {
+          "kind": "label",
+          "textFrom": "uvcHud",
+          "text": "UV-C 254nm ISO-5",
+          "size": [
+            0.8,
+            0.15
+          ],
+          "color": [
+            0.18,
+            0.04,
+            0.42
+          ]
+        },
+        "offset": [
+          0,
+          1.34,
+          0.606
+        ]
+      },
+      {
+        "name": "chamber",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0,
+          0.96,
+          0
+        ],
+        "zone": {
+          "size": [
+            1.1,
+            0.34,
+            0.65
+          ],
+          "counts": "overlap"
+        }
+      }
+    ],
+    "joints": [],
+    "bounds": {
+      "length": 1.36,
+      "width": 1.22,
+      "top": 1.48,
+      "bottom": 0
+    }
+  },
+  "materials": []
+}

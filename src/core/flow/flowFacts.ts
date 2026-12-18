@@ -1,0 +1,1006 @@
+// Flow facts: what physically happened to the cargo on a running line, reported as facts, never verdicts.
+//
+// An agent or an engineer building a line loses most of its time on physical problems nothing reports: a box falls
+// off a belt, a pusher tips a box that is coasting to a stop, a tumbling box flickers a photo eye into a second edge
+// (which slips a tracking queue), a box sits still while the belt under it runs. The tracker watches every step and
+// says so, with the time, the place and the part. It never judges: an accumulating line holds boxes still on purpose,
+// and that is still reported, as a fact, for whoever reads the run to weigh.
+//
+// Pure and deterministic: fed one step at a time from the same rows the frame carries (ids, poses, sizes, kinds), the
+// sensor beams' raw hits, the parts' tag writes and the live conveyor speeds. The sim runs it after every step
+// (sim/flowFacts.ts); the headless runner and check-flow read what it collected (docs/project-tests.md "Flow facts").
+import type { ConditionHit, ConditionRule } from './conditions'
+import { partDisplayNames } from '../parts/partDisplayName'
+import type { CargoChanges } from '../cargoChanges'
+import { ConveyorSupport } from './conveyorSupport'
+import { CARGO_CAP_HEAVY, capsOfKind, cargoKindName, cargoKindProduct } from '../frame'
+import type { PartInstance } from '../types'
+
+import { FLOW_FACT_KINDS, ignoredEvent, matchesEvent, type EventBreakpoint, type EventMatch, type FlowFactKind } from './eventRules'
+export { FLOW_FACT_KINDS, sameEvent, type EventMatch, type FlowFactKind } from './eventRules'
+
+export interface ZoneBreakpoint {
+  logOnly?: boolean
+  part: string
+  link: string
+  cargo?: number
+  exit?: boolean
+  disabled?: boolean
+}
+
+export function zoneKey(zone: ZoneBreakpoint): string {
+  return JSON.stringify([zone.part, zone.link, zone.cargo, !!zone.exit])
+}
+
+export interface FlowBreakpoints {
+  ignored?: readonly EventMatch[]
+  repeats?: readonly EventBreakpoint[]
+  kinds: readonly FlowFactKind[]
+  stallSeconds: number
+  conditions?: readonly ConditionRule[]
+  variable?: string
+  zone?: ZoneBreakpoint
+  zones?: readonly ZoneBreakpoint[]
+}
+
+export type BreakpointHit = FlowFact | ConditionHit
+  | { kind: 'variable'; t: number; variable: string; before: number | boolean | string; after: number | boolean | string }
+  | { kind: 'zone'; zoneKey?: string; exit?: boolean; t: number; part: string; link: string; cargo: number; at: [number, number, number] }
+
+/**
+ * One physical fact about the run. `id` is the fact's own: a fact that is still unfolding (a stall) is reported when
+ * it starts and again, under the same id, when it ends, so a reader keeps the latest record per id.
+ */
+export interface FlowFact {
+  id: number
+  kind: FlowFactKind
+  /** sim time (s) the fact happened: a stall's start, a flicker's re-block, a drop's floor contact */
+  t: number
+  /** world position (m, rounded to mm) of the cargo, or of the beam's blocked point for a flicker */
+  at: [number, number, number]
+  /** the cargo body's frame id (BoxFrame.ids) */
+  cargo?: number
+  /** the cargo's own scene part id, for authored cargo */
+  cargoPart?: string
+  /** The scene tree label at the event, retained after the product leaves the scene. */
+  cargoName?: string
+  product?: string
+  /** the part the fact is about: the conveyor a box was on or over, the sensor that flickered, or the part the box
+   *  came from when it was over nothing */
+  part?: string
+  /** flicker: the beam's link name */
+  link?: string
+  /** flicker: how long the beam read clear (s) */
+  gap?: number
+  /** flicker: the sensor's BOOL tags that changed during the gap (what the program saw) */
+  tags?: string[]
+  /** flicker / through: how many this record stands for (repeats close together are merged) */
+  count?: number
+  /** tipped: the box's up axis from vertical (degrees) when it passed the threshold */
+  angle?: number
+  /** dropped / lost: the height (m) the box's bottom was supported at before it fell */
+  from?: number
+  /** stalled / through: how long (s) it lasted; absent while it is still going */
+  duration?: number
+  /** stalled / through: true when the run ended with it still going */
+  ongoing?: boolean
+  /** stalled: the most boxes held still on the conveyor at once during it */
+  boxes?: number
+  /** stalled: the conveyor's live commanded speed (m/s, or rad/s for a curve) when it started */
+  speed?: number
+  /** stalled: the solids the stalled boxes touched when each stopped, other than the conveyor's own decks, the floor
+   *  and other cargo: a part id, with the link for a part of several solids (`wrapper-1 (COL_Body_64)`).
+   *  inside: the solids the body started in, deepest first, named the same way, and `floor` for the floor */
+  against?: string[]
+  /** inside: how far (m) the body reached into the deepest of the solids it started in.
+   *  through: the deepest the moving link or held load reached into the solid */
+  depth?: number
+  /** through: the moving part is seated on the solid's part, or the solid's part on it (their `parent`) */
+  seated?: boolean
+  message: string
+}
+
+/** One cargo row the tracker reads: a LiveBox satisfies it, and so does a plain object in a unit test. */
+export interface FlowBody {
+  readonly id: number
+  readonly hx: number
+  readonly hy: number
+  readonly hz: number
+  readonly kind: number
+  /** CARGO_CAP_* bits; a body without them (a unit test's plain object) has its kind's */
+  readonly caps?: number
+  readonly partId: string | null
+  readonly product?: string
+}
+
+/** A beam's raw reading this step (FrameBeamHit, before any normally-closed inversion). */
+export interface FlowBeamReading {
+  readonly hit: boolean
+  readonly distance: number
+}
+
+/** One step's worth of input. Everything is read, nothing is kept by reference past the call. */
+export interface FlowStepInput {
+  /** sim time (s) of the state these rows hold */
+  t: number
+  count: number
+  bodies: ArrayLike<FlowBody>
+  /** Pose changes since the preceding snapshot. A new layout or owner requires a full pass. */
+  changes?: CargoChanges
+  /** Stable runtime slot per dense row. An id check guards reuse after removal. */
+  slots?: Uint32Array
+  /** 7 per row, aligned with `bodies`: x y z qx qy qz qw */
+  poses: ArrayLike<number>
+  /** a body a holder (gripper, pin, the pilot) has: not falling, not tipping, not stalling on its own account */
+  isHeld?: (id: number) => boolean
+  /** raw beam hits by part id, then link */
+  beamHits?: ReadonlyMap<string, Readonly<Record<string, FlowBeamReading>>>
+  /** The parts whose entry in `beamHits` or `partTags` is not the object it was on the last step. When given, only
+   *  these parts' beams are looked at, with the beams still being watched for a flicker. A caller that gives it
+   *  replaces a part's table when a reading or a tag changes and never writes one in place. Without it every part in
+   *  `beamHits` is looked at. */
+  beamParts?: readonly string[]
+  /** each part's tag writes this step, by part id (a fresh object per step, as the behavior runtime hands them) */
+  partTags?: ReadonlyMap<string, Readonly<Record<string, number | boolean | string>>>
+  /** live commanded conveyor speed by part id (m/s, or rad/s for a curve); 0 = stopped */
+  speeds?: ReadonlyMap<string, number>
+  /** where a beam is blocked, `distance` along it, and by which cargo body; asked only on a beam's edges. The body
+   *  is what tells a gap between two boxes from a flicker of one */
+  beamTarget?: (part: string, link: string, distance: number) => FlowBeamTarget | undefined
+  /** the solids a cargo body touches, other than `conveyor`'s decks, the floor and other cargo. Asked once for each
+   *  body that starts to stall, so a stall can say what holds the load back */
+  touching?: (cargo: number, conveyor: string) => readonly FlowContact[]
+}
+
+/** A solid a body touches: a part, and its link when the part has several solids. */
+export interface FlowContact {
+  part: string
+  link?: string
+}
+
+/** A solid a body started inside, and how far (m) into it: a part (with its link), or the floor. */
+export interface FlowOverlap {
+  part?: string
+  link?: string
+  floor?: boolean
+  depth: number
+}
+
+/** A body the sim moves directly (a driven rig link, or a load a gripper holds) reaching into another part's solid
+ *  this step. The physics never stops such a body, so this is the only report of it. */
+export interface FlowThrough {
+  /** the part whose link moved, or whose gripper holds `cargo` */
+  part: string
+  /** the moving link; absent for a held load */
+  link?: string
+  /** the held load's cargo frame id */
+  cargo?: number
+  /** the solid: its part, and its link when the part has several solids; absent part = the floor */
+  against: { part?: string; link?: string }
+  depth: number
+  at: readonly number[]
+  seated?: boolean
+}
+
+/** A blocked beam's point (world m) and the cargo body there, if one is. */
+export interface FlowBeamTarget {
+  cargo: number | undefined
+  at: [number, number, number]
+}
+
+// ---- thresholds: each named, with why -------------------------------------------------------------------------
+
+/** a body whose bottom is above this (m) is clear of the floor (a floor pallet's deck is ~0.14 m, a box on it above) */
+export const ELEVATED = 0.08
+/** a body whose bottom is below this (m) is on the floor (top of the ground at y 0, minus solver slop) */
+export const FLOOR_TOUCH = 0.03
+/** vertical speed (m/s) under which an elevated body counts as supported: a 30 degree incline at 1 m/s is 0.5, while
+ *  free fall passes it within 0.05 s */
+export const SUPPORTED_VY = 0.55
+/** how long (s) a body must be supported above the floor before reaching the floor counts as a drop: a box let go
+ *  just above the floor (a set-down) never arms */
+export const ARM_TIME = 0.2
+/** a body's trail above the floor: a point every SUPPORT_SAMPLE s, SUPPORT_SLOTS of them (half a second): a box tipping
+ *  off a conveyor at line speed leaves the bed well within that */
+const SUPPORT_SAMPLE = 0.1
+const SUPPORT_SLOTS = 5
+/** how long (s) a box must stay at the floor before its drop is reported: a sink on the floor that takes it within this
+ *  is product leaving the line, and a body still falling past the floor is going off the world (a `lost` fact) */
+export const DROP_CONFIRM = 0.25
+/** a body whose bottom is below this (m) is no longer at the floor but past it (off the edge of the ground) */
+const BELOW_FLOOR = -0.2
+/** up axis from vertical (degrees) past which a box has tipped: well beyond an incline (<= 30) plus a wobble */
+export const TIP_DEG = 40
+/** ...and under which it has righted itself, so a second tip is a new fact */
+export const RIGHT_DEG = 20
+/** a body that stays within this distance (m) of where it settled is motionless: belt jitter, not travel */
+export const STILL_DIST = 0.01
+/** how long (s) a box must sit still on a running conveyor to be a stall (a stop that holds it less is a pause) */
+export const STALL_TIME = 1
+/** how long (s) after a body settles its support is looked up (cheaper than looking for every moving body) */
+export const SUPPORT_LOOKUP_AFTER = 0.2
+/** at most this many support lookups in one step: a scene that starts with a thousand cargo bodies settles in the same
+ *  step, and looking them all up at once causes a visible hitch */
+const SUPPORT_LOOKUPS_PER_STEP = 64
+/** a box's bottom within this (m) of a conveying surface rests on it */
+export const SUPPORT_TOL = 0.06
+/** a conveyor's stalls closer together than this (s) are one stall: an accumulation releasing a box at a time is one
+ *  fact, not one per box */
+export const STALL_MERGE_GAP = 2
+/** a beam clear for less than this (s) between two blocked periods by the same body is a flicker: a real gap between
+ *  boxes at line speed lasts several times longer */
+export const FLICKER_GAP = 0.1
+/** flickers on one beam closer together than this (s) are one record, counted (a box rocking in front of an eye) */
+export const FLICKER_MERGE = 1
+/** s: a pair that passes through again within this of its last pass is the same record, counted: the carriers of a
+ *  loop pass one chute's wall one after another, a robot swings through one guard every cycle. Without it a sorter
+ *  filled the fact list in one run (1969 records on an eight-induction loop) */
+export const THROUGH_MERGE = 30
+/** the most facts kept; more are counted in `overflow`, never stored */
+export const MAX_FACTS = 2000
+
+const COS_TIP = Math.cos((TIP_DEG * Math.PI) / 180)
+const COS_RIGHT = Math.cos((RIGHT_DEG * Math.PI) / 180)
+const STILL_DIST2 = STILL_DIST * STILL_DIST
+
+interface BodyState {
+  id: number
+  partId: string | null
+  /** CARGO_KIND_*, for what a fact calls it */
+  kind: number
+  /** last step's x, z and w (with prevY: an unchanged pose is a sleeping body, and its step is skipped) */
+  px: number
+  pz: number
+  pqw: number
+  /** the step stamp this body was last seen at (a body not seen this step has left: its state goes) */
+  seen: number
+  prevY: number
+  /** armed: supported above the floor long enough that reaching it is a drop */
+  armed: boolean
+  supportedFor: number
+  /** where it was last supported above the floor: x, z and its bottom's height */
+  sx: number
+  sz: number
+  sBottom: number
+  /** where it has been while clear of the floor, supported or tumbling: SUPPORT_SLOTS points (x, z, bottom), one every
+   *  SUPPORT_SAMPLE s, newest at `trailAt`. A box tipping off a conveyor is past the bed by the time it goes, so the
+   *  conveyor it was last over is found here */
+  trail: Float32Array
+  trailAt: number
+  trailT: number
+  tipped: boolean
+  /** where and when it settled (the stillness anchor) */
+  ax: number
+  ay: number
+  az: number
+  at: number
+  /** the conveyor it rests on while settled: undefined = not looked up yet, null = none */
+  support: string | null | undefined
+  /** when the conveyor under it was first seen running while it sat still (undefined = not running) */
+  runFrom: number | undefined
+  /** the stall this body is part of (its conveyor's) */
+  stalling: StallEpisode | null
+  /** the part it came from (a spawner), when known */
+  origin: string | null
+  /** a drop waiting out DROP_CONFIRM: the fact as it will read, unless a sink takes the box first */
+  pending: Omit<FlowFact, 'id'> | null
+}
+
+interface StallEpisode {
+  part: string
+  fact: FlowFact
+  bodies: Set<number>
+  /** when its last body stopped stalling (undefined while one still is) */
+  emptySince: number | undefined
+  /** what its boxes touched when each stopped (FlowFact.against) */
+  against: FlowContact[]
+}
+
+interface BeamState {
+  blocked: boolean
+  /** the body blocking it when it went clear (undefined = unknown) */
+  before: number | undefined
+  clearAt: number
+  lastDistance: number
+  /** the sensor's tags as they were before the gap, and the BOOL ones that differed during it */
+  baseline: Readonly<Record<string, number | boolean | string>> | undefined
+  toggled: Set<string> | null
+  /** the last flicker record on this beam, for merging repeats */
+  last: FlowFact | null
+}
+
+const round3 = (v: number): number => Math.round(v * 1000) / 1000
+const fmt = (v: number, d = 2): string => v.toFixed(d)
+
+/**
+ * The tracker. Construct it with the scene's parts, call {@link step} after every physics step, {@link lost} when a
+ * body is culled below the world, {@link noteOrigin} when a part spawns one, and {@link finish} when the run ends.
+ * Memory is bounded: state per live body and per beam only, and at most {@link MAX_FACTS} facts.
+ */
+export class FlowFactTracker {
+  private readonly bodies = new Map<number, BodyState>()
+  /** last step's state per row, so a step finds each body's without a lookup while the rows have not shifted */
+  private rowStates: (BodyState | undefined)[] = []
+  private previousCount = -1
+  private poseRevision = -1
+  private watchingRows = new Uint32Array(0)
+  private watchingCount = 0
+  private active = new Uint32Array(0)
+  private readonly beams = new Map<string, Map<string, BeamState>>()
+  private readonly stalls = new Map<string, StallEpisode>()
+  /** what passes through what, by pair, while it lasts (through) */
+  private readonly throughs = new Map<string, FlowFact>()
+  /** a pair's record after its last pass ended, and when that was: a pass within THROUGH_MERGE counts in it */
+  private readonly throughsDone = new Map<string, { fact: FlowFact; end: number }>()
+  /** origins noted before the body's first step (the spawn happens mid-step, the row shows up the same step) */
+  private readonly pendingOrigins = new Map<number, string>()
+  /** the previous step's tag writes per sensor part (a fresh object per step, so holding it is free) */
+  private readonly prevTags = new Map<string, Readonly<Record<string, number | boolean | string>>>()
+  /** Earliest clear time per part. Unchanged readings only need a visit when a gap expires. */
+  private readonly watching = new Map<string, number>()
+  private conveyors!: ConveyorSupport
+  private names = new Map<string, string>()
+  /** each part's position, where a flicker is placed when the sim cannot say where its beam was blocked */
+  private positions = new Map<string, [number, number, number]>()
+  private readonly stored: FlowFact[] = []
+  private readonly dirty = new Set<FlowFact>()
+  breakpoints: FlowBreakpoints = { kinds: [], stallSeconds: 3 }
+  private hit?: FlowFact
+  onLog?: (hit: FlowFact) => void
+  private readonly firedOnce = new WeakSet<EventBreakpoint>()
+  private readonly pausedStalls = new WeakSet<FlowFact>()
+
+  /** A merged stall can linger after the last box moves. Pause only while a box is still held. */
+  takeBreakpoint(): FlowFact | undefined {
+    if (this.hit) {
+      const hit = this.hit
+      this.hit = undefined
+      return hit
+    }
+    if (this.stalls.size && (this.breakpoints.kinds.includes('stalled') || this.breakpoints.repeats?.length)) {
+      for (const { fact, bodies } of this.stalls.values()) {
+        if (!bodies.size || this.lastT - fact.t + 1e-9 < this.breakpoints.stallSeconds || this.pausedStalls.has(fact)) continue
+        const action = this.breakpointAction(fact)
+        if (!action) continue
+        this.pausedStalls.add(fact)
+        if (action === 'pause') return fact
+        this.onLog?.(fact)
+      }
+    }
+  }
+
+  private nextId = 1
+  private stamp = 0
+  private lastT = 0
+  /** facts that happened past {@link MAX_FACTS}, counted and not kept */
+  overflow = 0
+
+  constructor(parts: readonly PartInstance[]) {
+    this.setParts(parts)
+  }
+
+  /** the scene changed while running (a live edit): conveyors and names are read from the new parts */
+  setParts(parts: readonly PartInstance[]): void {
+    const names = partDisplayNames(parts)
+    const positions = new Map<string, [number, number, number]>()
+    for (const p of parts) {
+      positions.set(p.id, [round3(p.position[0]), round3(p.position[1]), round3(p.position[2])])
+    }
+    this.conveyors = new ConveyorSupport(parts)
+    this.names = names
+    this.positions = positions
+  }
+
+  /** every fact so far, in the order they happened (a stall's record is updated in place when it ends) */
+  facts(): readonly FlowFact[] {
+    return this.stored
+  }
+
+  /** the facts added or updated since the last call, as copies (for shipping across a thread) */
+  drain(): FlowFact[] {
+    if (this.dirty.size === 0) return []
+    const out: FlowFact[] = []
+    for (const f of this.dirty) out.push({ ...f, at: [...f.at], ...(f.tags ? { tags: [...f.tags] } : {}) })
+    this.dirty.clear()
+    return out
+  }
+
+  /** a part spawned this body (its row appears this step); the fact about it can then name where it came from */
+  noteOrigin(id: number, part: string): void {
+    const st = this.bodies.get(id)
+    if (st) st.origin = part
+    else this.pendingOrigins.set(id, part)
+  }
+
+  /** a body was culled below the world (it fell off the ground plane), at time `t` and position x y z */
+  lost(id: number, t: number, x: number, y: number, z: number, cargoPart: string | null): void {
+    const st = this.bodies.get(id)
+    const over = st ? this.lastOn(st) : null
+    const part = over ?? st?.origin ?? undefined
+    this.emit({
+      kind: 'lost',
+      t,
+      at: [round3(x), round3(y), round3(z)],
+      cargo: id,
+      ...(cargoPart ? { cargoPart } : {}),
+      ...(part ? { part } : {}),
+      ...(st && st.sBottom > ELEVATED ? { from: round3(st.sBottom) } : {}),
+      message: `${this.product(id, cargoPart, st?.kind)} fell off the world (below the ground) at x ${fmt(x)} z ${fmt(z)}${over ? `, last over ${this.label(over)}` : part ? `, from ${this.label(part)}` : ''}`,
+    })
+    if (st) this.forget(id, st, t)
+  }
+
+  /** A part spawned a body reaching into a solid: a deck, a frame, the floor. The solver then pushes it out, or holds
+   *  it there, riding in the deck, so it is reported where it started. `kind` is the body's cargo kind, `at` its
+   *  centre. */
+  startedInside(id: number, t: number, at: readonly number[], kind: number, origin: string, overlaps: readonly FlowOverlap[]): void {
+    if (overlaps.length === 0) return
+    const sorted = [...overlaps].sort((a, b) => b.depth - a.depth)
+    const named = sorted.map((o) => `${o.floor ? 'the floor' : o.link === undefined ? this.label(o.part!) : `${this.label(o.part!)} link '${o.link}'`} (${Math.round(o.depth * 1000)} mm)`)
+    this.emit({
+      kind: 'inside',
+      t,
+      at: [round3(at[0] ?? 0), round3(at[1] ?? 0), round3(at[2] ?? 0)],
+      cargo: id,
+      part: origin,
+      depth: round3(sorted[0]!.depth),
+      against: sorted.map((o) => (o.floor ? 'floor' : o.link === undefined ? o.part! : `${o.part!} (${o.link})`)),
+      message: `${cargoKindName(kind)} ${id} started inside ${named.join(', ')} when ${this.label(origin)} spawned it`,
+    })
+  }
+
+  /** a robot's job ended on a failed step: a grip that held nothing, a wait whose limit ran out. It is the cargo's
+   *  story too (the case was not there to pick), and the robot's Fault tag alone does not say which step or why. */
+  failed(part: string, t: number, at: readonly number[], message: string): void {
+    this.emit({ kind: 'failed', t, at: [round3(at[0] ?? 0), round3(at[1] ?? 0), round3(at[2] ?? 0)], part, message: `${this.label(part)}: ${message}` })
+  }
+
+  /** This step's driven bodies inside other parts' solids (FlowThrough). A pair seen on the step before continues
+   *  its fact, keeping the deepest reach; a pair not seen this step ended, and its fact gets how long it lasted. The
+   *  caller only looks at bodies that moved, so a link parked inside a solid ends its fact when it stops. */
+  through(t: number, hits: readonly FlowThrough[]): void {
+    if (hits.length === 0 && this.throughs.size === 0) return
+    const seen = new Set<string>()
+    for (const h of hits) {
+      const solid = h.against.part === undefined ? 'floor' : h.against.link === undefined ? h.against.part : `${h.against.part} (${h.against.link})`
+      const key = `${h.part}|${h.link ?? ''}|${h.cargo ?? ''}|${solid}`
+      seen.add(key)
+      const open = this.throughs.get(key)
+      if (open) {
+        if (h.depth > (open.depth ?? 0)) {
+          open.depth = round3(h.depth)
+          open.message = this.throughMessage(open, h)
+          this.dirty.add(open)
+        }
+        continue
+      }
+      const done = this.throughsDone.get(key)
+      if (done && t - done.end <= THROUGH_MERGE) {
+        const f = done.fact
+        f.count = (f.count ?? 1) + 1
+        delete f.ongoing
+        if (h.depth > (f.depth ?? 0)) f.depth = round3(h.depth)
+        f.message = this.throughMessage(f, h)
+        this.throughs.set(key, f)
+        this.throughsDone.delete(key)
+        this.dirty.add(f)
+        continue
+      }
+      const f = this.emit({
+        kind: 'through',
+        t,
+        at: [round3(h.at[0] ?? 0), round3(h.at[1] ?? 0), round3(h.at[2] ?? 0)],
+        part: h.part,
+        ...(h.link !== undefined ? { link: h.link } : {}),
+        ...(h.cargo !== undefined ? { cargo: h.cargo } : {}),
+        against: [solid],
+        depth: round3(h.depth),
+        ...(h.seated ? { seated: true } : {}),
+        message: '',
+      })
+      f.message = this.throughMessage(f, h)
+      this.throughs.set(key, f)
+    }
+    for (const [key, f] of this.throughs) {
+      if (seen.has(key)) continue
+      this.throughs.delete(key)
+      // a counted record's duration is the time from its first pass to the end of its last
+      f.duration = round3(Math.max(0, t - f.t))
+      this.throughsDone.set(key, { fact: f, end: t })
+      this.dirty.add(f)
+    }
+  }
+
+  private throughMessage(f: FlowFact, h: FlowThrough): string {
+    const who = h.cargo !== undefined ? `the load ${this.label(h.part)} holds (${f.cargoName ?? 'cargo ' + h.cargo})` : `${this.label(h.part)} link '${h.link}'`
+    const solid = h.against.part === undefined ? 'the floor' : h.against.link === undefined ? this.label(h.against.part) : `${this.label(h.against.part)} link '${h.against.link}'`
+    const times = f.count && f.count > 1 ? ` (${f.count} times)` : ''
+    return `${who} passed through ${solid}, ${Math.round((f.depth ?? 0) * 1000)} mm deep${times}${f.seated ? ' (one is seated on the other)' : ''}`
+  }
+
+  /** Merge movement with the rows still waiting on a timer or support check. Row order
+   *  matters because only a limited number of supports are looked up each step. */
+  private activeRows({ changes, count }: FlowStepInput): number {
+    const watched = this.watchingCount
+    this.watchingCount = 0
+    const previous = this.poseRevision
+    this.poseRevision = changes?.revision ?? -1
+    if (!changes) return count
+    if (this.active.length < count) {
+      this.active = new Uint32Array(Math.max(count, this.active.length * 2))
+      this.watchingRows = new Uint32Array(this.active.length)
+    }
+    if (changes.full || previous + 1 !== changes.revision || count !== this.previousCount || watched === count) return count
+    let n = 0
+    let a = 0
+    let b = 0
+    while (a < watched || b < changes.length) {
+      const pending = a < watched ? this.watchingRows[a]! : count
+      const moved = b < changes.length ? changes.rows[b]! : count
+      this.active[n++] = Math.min(pending, moved)
+      if (pending <= moved) a++
+      if (moved <= pending) b++
+    }
+    return n
+  }
+
+  /** feed one step */
+  step(input: FlowStepInput): void {
+    const t = input.t
+    const dtStep = t - this.lastT
+    const stamp = ++this.stamp
+    const { count, bodies, poses } = input
+    const isHeld = input.isHeld
+    const speeds = input.speeds
+    const slots = input.slots
+    if (slots && slots.length > this.rowStates.length) this.rowStates = new Array<BodyState | undefined>(slots.length).fill(undefined)
+    const rows = this.rowStates
+    const n = this.activeRows(input)
+    this.previousCount = count
+    let lookups = 0
+    for (let j = 0; j < n; j++) {
+      const i = n === count ? j : this.active[j]!
+      const b = bodies[i]!
+      const o = i * 7
+      const x = poses[o]!
+      const y = poses[o + 1]!
+      const z = poses[o + 2]!
+      const qw = poses[o + 6]!
+      const slot = slots ? slots[i]! : i
+      let st = rows[slot]
+      if (st === undefined || st.id !== b.id) {
+        st = this.bodies.get(b.id)
+        if (slot < rows.length) rows[slot] = st
+        else rows.push(st)
+      }
+      if (st && st.partId !== b.partId) st.partId = b.partId
+      // a sleeping body (exactly where it was), with nothing pending on it and nothing under it to stall on: no news
+      if (st !== undefined && x === st.px && y === st.prevY && z === st.pz && qw === st.pqw && st.pending === null && st.support === null && st.stalling === null) {
+        st.seen = stamp
+        continue
+      }
+      if (input.changes) this.watchingRows[this.watchingCount++] = i
+      const qx = poses[o + 3]!
+      const qy = poses[o + 4]!
+      const qz = poses[o + 5]!
+      // the world-up component of the body's own up axis (rotation matrix row y), and its vertical half-size
+      const r10 = 2 * (qx * qy + qw * qz)
+      const r11 = 1 - 2 * (qx * qx + qz * qz)
+      const r12 = 2 * (qy * qz - qw * qx)
+      const bottom = y - (Math.abs(r10) * b.hx + Math.abs(r11) * b.hy + Math.abs(r12) * b.hz)
+      const held = isHeld ? isHeld(b.id) : false
+      if (!st) {
+        // first sight: whatever it is now is where it starts (a box authored on the floor, or already on its side,
+        // is not a fact); elevated and loose, it is armed from here, so a spawner dropping into thin air is caught
+        const origin = this.pendingOrigins.get(b.id) ?? null
+        if (origin !== null) this.pendingOrigins.delete(b.id)
+        // a body that bears loads (a pallet) is set down and lifted by machines as a matter of course: never a drop
+        const heavy = ((b.caps ?? capsOfKind(b.kind)) & CARGO_CAP_HEAVY) !== 0
+        const armed = !held && bottom > ELEVATED && !heavy
+        st = { id: b.id, kind: b.kind, partId: b.partId, px: x, pz: z, pqw: qw, seen: stamp, prevY: y, armed, supportedFor: 0, sx: x, sz: z, sBottom: bottom, trail: new Float32Array(SUPPORT_SLOTS * 3).fill(Number.NaN), trailAt: 0, trailT: -Infinity, tipped: r11 < COS_TIP, ax: x, ay: y, az: z, at: t, support: undefined, runFrom: undefined, stalling: null, origin, pending: null }
+        this.bodies.set(b.id, st)
+        rows[slot] = st
+        continue
+      }
+      st.seen = stamp
+      const vy = dtStep > 0 ? (y - st.prevY) / dtStep : 0
+      st.prevY = y
+      st.px = x
+      st.pz = z
+      st.pqw = qw
+
+      // ---- dropped: armed, then the bottom reaches the floor, and it is still there DROP_CONFIRM later
+      if (st.pending && t - st.pending.t >= DROP_CONFIRM) {
+        if (bottom > BELOW_FLOOR) this.emit(st.pending)
+        st.pending = null
+      }
+      if (((b.caps ?? capsOfKind(b.kind)) & CARGO_CAP_HEAVY) === 0) {
+        if (!held && bottom > ELEVATED && t - st.trailT >= SUPPORT_SAMPLE) {
+          st.trailAt = (st.trailAt + 1) % SUPPORT_SLOTS
+          const k = st.trailAt * 3
+          st.trail[k] = x
+          st.trail[k + 1] = z
+          st.trail[k + 2] = bottom
+          st.trailT = t
+        }
+        if (held) {
+          st.armed = false
+          st.supportedFor = 0
+        } else if (bottom > ELEVATED && Math.abs(vy) < SUPPORTED_VY) {
+          st.supportedFor += dtStep
+          st.sx = x
+          st.sz = z
+          st.sBottom = bottom
+          if (st.supportedFor >= ARM_TIME) st.armed = true
+        } else {
+          st.supportedFor = 0
+          if (st.armed && bottom < FLOOR_TOUCH) {
+            st.armed = false
+            const over = this.lastOn(st)
+            const part = over ?? st.origin ?? undefined
+            st.pending = {
+              kind: 'dropped',
+              product: b.product ?? cargoKindProduct(b.kind),
+              t,
+              at: [round3(x), round3(y), round3(z)],
+              cargo: b.id,
+              ...(b.partId ? { cargoPart: b.partId } : {}),
+              ...(part ? { part } : {}),
+              from: round3(st.sBottom),
+              message: `${this.product(b.id, b.partId, b.kind)} fell to the floor at x ${fmt(x)} z ${fmt(z)} from ${fmt(st.sBottom)} m${over ? `, last on ${this.label(over)}` : part ? `, from ${this.label(part)} (over no conveyor)` : ''}`,
+            }
+          }
+        }
+      }
+
+      // ---- tipped: the up axis passes TIP_DEG from vertical (once, until it rights itself)
+      if (!held) {
+        if (!st.tipped && r11 < COS_TIP) {
+          st.tipped = true
+          const angle = (Math.acos(Math.max(-1, Math.min(1, r11))) * 180) / Math.PI
+          const over = this.conveyors.under(x, z, bottom, 0.5)
+          const part = over ?? st.origin ?? undefined
+          this.emit({
+            kind: 'tipped',
+            product: b.product ?? cargoKindProduct(b.kind),
+            t,
+            at: [round3(x), round3(y), round3(z)],
+            cargo: b.id,
+            ...(b.partId ? { cargoPart: b.partId } : {}),
+            ...(part ? { part } : {}),
+            angle: Math.round(angle),
+            message: `${this.product(b.id, b.partId, b.kind)} tipped past ${TIP_DEG} degrees at x ${fmt(x)} z ${fmt(z)}${over ? ` on ${this.label(over)}` : ''}`,
+          })
+        } else if (st.tipped && r11 > COS_RIGHT) st.tipped = false
+      }
+
+      // ---- stalled: still for STALL_TIME on a conveyor running under it
+      const dx = x - st.ax
+      const dy = y - st.ay
+      const dz = z - st.az
+      if (held || dx * dx + dy * dy + dz * dz > STILL_DIST2) {
+        st.ax = x
+        st.ay = y
+        st.az = z
+        st.at = t
+        st.support = undefined
+        st.runFrom = undefined
+        if (st.stalling) this.leaveStall(b.id, st, t)
+        continue
+      }
+      if (t - st.at < SUPPORT_LOOKUP_AFTER) continue
+      if (st.support === undefined) {
+        if (lookups >= SUPPORT_LOOKUPS_PER_STEP) continue // the rest wait a step: a scene full of cargo settles at once
+        lookups++
+        st.support = this.conveyors.under(x, z, bottom, SUPPORT_TOL)
+      }
+      if (st.support === null) continue
+      const speed = speeds?.get(st.support) ?? 0
+      if (speed === 0) {
+        st.runFrom = undefined
+        if (st.stalling) this.leaveStall(b.id, st, t)
+        continue
+      }
+      if (st.runFrom === undefined) st.runFrom = Math.max(st.at, t)
+      const from = Math.max(st.at, st.runFrom)
+      if (!st.stalling && t - from >= STALL_TIME) this.joinStall(b, st, from, x, y, z, speed, input.touching)
+    }
+
+    if (!slots && rows.length > count) rows.length = count
+    // bodies that left without a word (a sink took them, a live edit removed them): their state goes with them
+    if (this.bodies.size > count) {
+      for (const [id, st] of this.bodies) if (st.seen !== stamp) this.forget(id, st, t)
+    }
+    // a conveyor's stall ends once it has held no box still for STALL_MERGE_GAP
+    if (this.stalls.size > 0) {
+      for (const ep of this.stalls.values()) {
+        if (ep.emptySince !== undefined && t - ep.emptySince >= STALL_MERGE_GAP) this.closeStall(ep, ep.emptySince, false)
+      }
+    }
+    if (input.beamHits) this.stepBeams(input, t)
+    this.lastT = t
+  }
+
+  /** the run ended at `t`: a stall still going is reported with how long it lasted so far */
+  finish(t: number = this.lastT): void {
+    for (const ep of [...this.stalls.values()]) this.closeStall(ep, ep.emptySince ?? t, ep.emptySince === undefined)
+    for (const f of this.throughs.values()) {
+      f.duration = round3(Math.max(0, t - f.t))
+      f.ongoing = true
+      this.dirty.add(f)
+    }
+    this.throughs.clear()
+    // a box that reached the floor just before the end is on it as far as this run knows
+    for (const st of this.bodies.values()) {
+      if (st.pending) this.emit(st.pending)
+      st.pending = null
+    }
+  }
+
+  // ---- beams ----------------------------------------------------------------------------------------------------
+
+  private stepBeams(input: FlowStepInput, t: number): void {
+    const hits = input.beamHits!
+    const changed = input.beamParts
+    if (!changed) {
+      for (const [part, links] of hits) this.stepPartBeams(part, links, input, t)
+      return
+    }
+    // A beam with the reading and the tags it had last step, and no gap being timed, has nothing to say. On a line
+    // of 400 parts, looking at every beam on every step cost more than the cargo did.
+    for (const part of changed) {
+      const links = hits.get(part)
+      if (links) this.stepPartBeams(part, links, input, t)
+    }
+    for (const [part, since] of this.watching) {
+      if (t - since < FLICKER_GAP) continue
+      const links = hits.get(part)
+      if (links) this.stepPartBeams(part, links, input, t)
+      else this.watching.delete(part)
+    }
+  }
+
+  private stepPartBeams(part: string, links: Readonly<Record<string, FlowBeamReading>>, input: FlowStepInput, t: number): void {
+    const tags = input.partTags
+    let earliest = Infinity
+    {
+      let perPart = this.beams.get(part)
+      if (!perPart) this.beams.set(part, (perPart = new Map()))
+      const now = tags?.get(part)
+      for (const link in links) {
+        const r = links[link]!
+        const s = perPart.get(link)
+        if (!s) {
+          perPart.set(link, { blocked: r.hit, before: undefined, clearAt: t, lastDistance: r.distance, baseline: undefined, toggled: null, last: null })
+          continue
+        }
+        if (s.blocked && !r.hit) {
+          // went clear: who was blocking it (from where it was blocked last step), and the tags as they stood before
+          s.blocked = false
+          s.clearAt = t
+          s.before = input.beamTarget?.(part, link, s.lastDistance)?.cargo
+          s.baseline = this.prevTags.get(part)
+          s.toggled = null
+          this.noteToggles(s, now)
+        } else if (!s.blocked && r.hit) {
+          s.blocked = true
+          const gap = t - s.clearAt
+          if (gap < FLICKER_GAP && s.baseline !== undefined) {
+            this.noteToggles(s, now)
+            const target = input.beamTarget?.(part, link, r.distance)
+            const after = target?.cargo
+            // a gap between two different boxes is just a gap; the same box (or one we cannot tell) is a flicker
+            if (s.before === undefined || after === undefined || s.before === after) this.flicker(part, link, s, gap, t, target?.at, after ?? s.before)
+          }
+          s.baseline = undefined
+          s.toggled = null
+        } else if (!s.blocked && s.baseline !== undefined) {
+          if (t - s.clearAt < FLICKER_GAP) this.noteToggles(s, now)
+          else s.baseline = undefined // a real gap: stop watching its tags
+        }
+        if (r.hit) s.lastDistance = r.distance
+        if (s.baseline !== undefined) earliest = Math.min(earliest, s.clearAt)
+      }
+      if (now) this.prevTags.set(part, now)
+    }
+    if (earliest < Infinity) this.watching.set(part, earliest)
+    else this.watching.delete(part)
+  }
+
+  /** the sensor's BOOL tags that differ from what they were before the gap */
+  private noteToggles(s: BeamState, now: Readonly<Record<string, number | boolean | string>> | undefined): void {
+    const base = s.baseline
+    if (!base || !now) return
+    for (const k in now) {
+      const v = now[k]
+      if (typeof v === 'boolean' && typeof base[k] === 'boolean' && base[k] !== v) (s.toggled ??= new Set()).add(k)
+    }
+  }
+
+  private flicker(part: string, link: string, s: BeamState, gap: number, t: number, at: [number, number, number] | undefined, cargo: number | undefined): void {
+    const toggled = s.toggled ? [...s.toggled].sort() : []
+    const last = s.last
+    if (last && t - last.t < FLICKER_MERGE && last.cargo === cargo) {
+      // the same box rocking in front of the same eye: one record, counted
+      last.count = (last.count ?? 1) + 1
+      last.gap = Math.max(last.gap ?? 0, round3(gap))
+      const merged = new Set([...(last.tags ?? []), ...toggled])
+      if (merged.size) last.tags = [...merged].sort()
+      last.t = t
+      last.message = this.flickerMessage(part, link, last.gap, last.tags ?? [], last.count, cargo)
+      this.dirty.add(last)
+      return
+    }
+    s.last = this.emit({
+      kind: 'flicker',
+      t,
+      at: at ? [round3(at[0]), round3(at[1]), round3(at[2])] : (this.positions.get(part) ?? [0, 0, 0]),
+      ...(cargo !== undefined ? { cargo } : {}),
+      part,
+      link,
+      gap: round3(gap),
+      ...(toggled.length ? { tags: toggled } : {}),
+      message: this.flickerMessage(part, link, gap, toggled, 1, cargo),
+    })
+  }
+
+  private flickerMessage(part: string, link: string, gap: number, tags: readonly string[], count: number, cargo: number | undefined): string {
+    const body = cargo === undefined ? undefined : this.bodies.get(cargo)
+    const by = cargo === undefined ? '' : ` by ${this.product(cargo, body?.partId, body?.kind)}`
+    const what = tags.length ? `; ${tags.join(', ')} toggled` : '; no BOOL tag of the part toggled'
+    return `${this.label(part)} beam '${link}' read clear for ${Math.round(gap * 1000)} ms between two blocked periods${by}${count > 1 ? ` (${count} times)` : ''}${what}`
+  }
+
+  // ---- stalls ---------------------------------------------------------------------------------------------------
+
+  private joinStall(b: FlowBody, st: BodyState, from: number, x: number, y: number, z: number, speed: number, touching: FlowStepInput['touching']): void {
+    const part = st.support!
+    let ep = this.stalls.get(part)
+    if (!ep) {
+      const fact = this.emit({
+        kind: 'stalled',
+        t: from,
+        at: [round3(x), round3(y), round3(z)],
+        cargo: b.id,
+        ...(b.partId ? { cargoPart: b.partId } : {}),
+        part,
+        boxes: 1,
+        speed: round3(speed),
+        message: '',
+      })
+      ep = { part, fact, bodies: new Set(), emptySince: undefined, against: [] }
+      this.stalls.set(part, ep)
+    }
+    ep.bodies.add(b.id)
+    ep.emptySince = undefined
+    for (const c of touching?.(b.id, part) ?? []) {
+      const key = c.link === undefined ? c.part : `${c.part} (${c.link})`
+      if (ep.against.some((a) => (a.link === undefined ? a.part : `${a.part} (${a.link})`) === key)) continue
+      ep.against.push(c)
+      ;(ep.fact.against ??= []).push(key)
+    }
+    st.stalling = ep
+    if (ep.bodies.size > (ep.fact.boxes ?? 0)) ep.fact.boxes = ep.bodies.size
+    ep.fact.message = this.stallMessage(ep.fact, ep.against)
+    this.dirty.add(ep.fact)
+  }
+
+  private leaveStall(id: number, st: BodyState, t: number): void {
+    const ep = st.stalling!
+    st.stalling = null
+    ep.bodies.delete(id)
+    if (ep.bodies.size === 0) ep.emptySince = t
+  }
+
+  private closeStall(ep: StallEpisode, end: number, ongoing: boolean): void {
+    this.stalls.delete(ep.part)
+    for (const id of ep.bodies) {
+      const st = this.bodies.get(id)
+      if (st && st.stalling === ep) st.stalling = null
+    }
+    const f = ep.fact
+    f.duration = round3(Math.max(0, end - f.t))
+    if (ongoing) f.ongoing = true
+    f.message = this.stallMessage(f, ep.against)
+    this.dirty.add(f)
+  }
+
+  private stallMessage(f: FlowFact, against: readonly FlowContact[]): string {
+    const n = f.boxes ?? 1
+    const first = f.cargoName ?? `box ${f.cargo}`
+    const who = n > 1 ? `${n} boxes (first ${first})` : first
+    const long = f.duration === undefined ? '' : f.ongoing ? ` for ${fmt(f.duration, 1)} s, still at the end of the run` : ` for ${fmt(f.duration, 1)} s`
+    const named = against.map((c) => (c.link === undefined ? this.label(c.part) : `${this.label(c.part)} link '${c.link}'`))
+    const rest = named.length ? `, against ${named.join(', ')}` : ''
+    return `${who} sat still on ${this.label(f.part!)} while it ran (speed ${fmt(f.speed ?? 0)})${rest}${long}`
+  }
+
+  // ---- shared ---------------------------------------------------------------------------------------------------
+
+  private forget(id: number, st: BodyState, t: number): void {
+    if (st.stalling) this.leaveStall(id, st, t)
+    this.bodies.delete(id)
+  }
+
+  /** the conveyor a body was last over before it fell: the newest point of its trail over one, else where it was last
+   *  supported */
+  private lastOn(st: BodyState): string | null {
+    for (let i = 0; i < SUPPORT_SLOTS; i++) {
+      const k = ((st.trailAt - i + SUPPORT_SLOTS) % SUPPORT_SLOTS) * 3
+      const x = st.trail[k]!
+      if (Number.isNaN(x)) break
+      const on = this.conveyors.under(x, st.trail[k + 1]!, st.trail[k + 2]!, 0.5)
+      if (on) return on
+    }
+    return this.conveyors.under(st.sx, st.sz, st.sBottom, 0.5)
+  }
+
+  private product(id: number, partId: string | null | undefined, kind: number | undefined): string {
+    return (partId && this.names.get(partId)) || `${kind === undefined ? 'cargo' : cargoKindName(kind)} ${id}`
+  }
+
+  private label(partId: string): string {
+    const name = this.names.get(partId)
+    return name && name !== partId ? `'${name}' (${partId})` : `'${partId}'`
+  }
+
+  private breakpointAction(f: FlowFact): 'pause' | 'log' | undefined {
+    let pause = this.breakpoints.kinds.includes(f.kind)
+    const rules = this.breakpoints.repeats
+    if ((!pause && !rules?.length) || ignoredEvent(this.breakpoints.ignored, f)) return
+    let log = false
+    if (rules) for (const rule of rules) {
+      if (!matchesEvent(rule, f) || this.firedOnce.has(rule)) continue
+      if (rule.logOnly) log = true
+      else pause = true
+      // Several steps can run before the editor disarms a one-shot logpoint.
+      if (rule.once && rule.logOnly) this.firedOnce.add(rule)
+    }
+    return pause ? 'pause' : log ? 'log' : undefined
+  }
+
+  private emit(f: Omit<FlowFact, 'id'>): FlowFact {
+    const fact: FlowFact = { id: this.nextId++, ...f }
+    if (fact.cargo !== undefined) {
+      const partId = fact.cargoPart ?? this.bodies.get(fact.cargo)?.partId
+      if (partId) {
+        fact.cargoPart = partId
+        const name = this.names.get(partId)
+        if (name) fact.cargoName = name
+      }
+    }
+    if (f.kind !== 'stalled') {
+      const action = this.breakpointAction(fact)
+      if (action === 'log') this.onLog?.(fact)
+      if (action === 'pause') this.hit ??= fact
+    }
+    if (this.stored.length >= MAX_FACTS) {
+      this.overflow++
+      return fact // reported nowhere: counted, so a reader knows the list is not the whole run
+    }
+    this.stored.push(fact)
+    this.dirty.add(fact)
+    return fact
+  }
+}
+
+/** Counts by kind, in report order: "2 tipped, 1 flicker" (or "none"). Facts the project's ignore rules match are
+ *  counted apart ("3 ignored"), as the Events dock hides them but keeps them. */
+export function summarizeFlowFacts(facts: readonly FlowFact[], overflow = 0, ignored?: readonly EventMatch[]): string {
+  const counts = new Map<FlowFactKind, number>()
+  let muted = 0
+  for (const f of facts) {
+    if (ignoredEvent(ignored, f)) muted++
+    else counts.set(f.kind, (counts.get(f.kind) ?? 0) + 1)
+  }
+  const parts = FLOW_FACT_KINDS.filter((k) => counts.has(k)).map((k) => `${counts.get(k)} ${k}`)
+  if (muted > 0) parts.push(`${muted} ignored`)
+  if (overflow > 0) parts.push(`${overflow} more not kept`)
+  return parts.length ? parts.join(', ') : 'none'
+}
+
+/** One line per fact: `t=12.345s  tipped  box 7 tipped past 40 degrees ... [x, y, z]`, marked when an ignore rule
+ *  matches it. */
+export function formatFlowFact(f: FlowFact, ignored?: readonly EventMatch[]): string {
+  return `t=${f.t.toFixed(3)}s  ${f.kind.padEnd(7)}  ${f.message}  [${f.at.join(', ')}]${ignoredEvent(ignored, f) ? '  (ignored)' : ''}`
+}

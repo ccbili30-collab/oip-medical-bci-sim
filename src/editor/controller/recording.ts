@@ -1,0 +1,352 @@
+import type { BoxFrame } from '../../core/frame'
+import { PendingRows, PoseCursor } from '../../core/cargoChanges'
+import { packPoses } from './recordingPoses'
+import { Recording, type RecordedSample, type RecordingPacket } from '../../core/live/recording'
+import { TagChangeHistory, type TagChange } from '../../core/live/tagChanges'
+import type { LiveWatchValue } from '../../core/live/liveFrameWire'
+import { resolveWatchKey } from '../../core/watchKeys'
+import { watchAliasesOf } from '../../plc/link/plcLink'
+import type { RecordAsk } from './recording.worker'
+import { FRAME_RECORDS } from '../../sim/frameWire'
+import type { RunLog } from '../../sim/runLog'
+import { recordingFile } from '../../sim/recordingFile'
+import type { EditorController } from '../controller'
+import { readWatchList, tabWatchListKey } from '../program/plcWatchList'
+
+type Host = Pick<EditorController, 'store' | 'view' | 'sim' | 'setPaused' | 'lastFrame' | 'plcWatch' | 'plcAliases'>
+
+/** A recording asked to be saved with its replay data, for a run whose input log was not captured. */
+export class ReplayRefused extends Error {
+  constructor() {
+    super('no input log was captured for this run')
+  }
+}
+
+export const PLAYBACK_SPEEDS = [0.1, 0.25, 0.5, 1, 2]
+
+export class RunRecording {
+  readonly history = new Recording((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 16 : 64) * 1024 * 1024)
+  /** every tag change between the parts and the controllers, exact to the step, beside the sampled frames */
+  readonly tags = new TagChangeHistory()
+  enabled = true
+  expanded = false
+  playing = false
+  private rate = 1
+
+  get timelineVisible(): boolean {
+    return this.expanded && this.history.count > 0
+  }
+
+  get speed(): number {
+    return this.rate
+  }
+
+  setSpeed(rate: number): void {
+    if (rate === this.rate || !PLAYBACK_SPEEDS.includes(rate)) return
+    this.rate = rate
+    this.notify()
+  }
+
+  nextSpeed(direction: -1 | 1): number | undefined {
+    return PLAYBACK_SPEEDS[PLAYBACK_SPEEDS.indexOf(this.rate) + direction]
+  }
+
+  stepSpeed(direction: -1 | 1): void {
+    const next = this.nextSpeed(direction)
+    if (next !== undefined) this.setSpeed(next)
+  }
+
+  get cursor(): number {
+    return this.preview ? this.time : this.history.end
+  }
+
+  stepSample(direction: -1 | 1): void {
+    const time = this.cursor
+    if (direction < 0 ? time <= this.history.start : time >= this.history.end) return
+    this.seek(this.history.adjacent(time, direction))
+  }
+
+  togglePlayback(): void {
+    const time = this.cursor
+    this.seek(!this.playing && time >= this.history.end ? this.history.start : time, !this.playing)
+  }
+
+  timeline(open: boolean): void {
+    this.expanded = open
+    if (!open) {
+      this.rate = 1
+      this.leave()
+    }
+    this.notify()
+  }
+  failed = false
+  time = 0
+  preview: RecordedSample | null = null
+  private idle = false
+  private nextWall = 0
+  private lastWall = 0
+  private nextNotice = 0
+  private interval = 50
+  private worker?: Worker
+  private busy = false
+  private final?: { frame: BoxFrame; watch: Record<string, LiveWatchValue> | null }
+  private previous?: BoxFrame
+  private readonly poses = new PoseCursor()
+  private readonly pending = new PendingRows()
+  private stopped = false
+  private names: string[] = []
+  private listeners = new Set<() => void>()
+  private revision = 0
+  private gap = false
+  private cost = 0
+  private samples = 0
+  private lastTime = 0
+  readonly subscribe = (fn: () => void) => {
+    this.listeners.add(fn)
+    return () => { this.listeners.delete(fn) }
+  }
+  readonly snapshot = () => this.revision
+  private notify(): void {
+    this.revision++
+    for (const fn of this.listeners) fn()
+  }
+  constructor(private readonly host: Host, private readonly restoreIdle: () => void) {}
+
+  reset(): void {
+    this.host.sim.forgetRun()
+    this.rate = 1
+    this.expanded = false
+    this.leave()
+    this.stopEncoder()
+    this.stopped = false
+    this.history.clear()
+    this.tags.clear()
+    this.failed = this.gap = false
+    this.cost = this.samples = this.nextWall = this.lastWall = this.nextNotice = this.lastTime = 0
+    this.interval = 50
+    this.names = []
+    this.notify()
+  }
+
+  start(): void {
+    this.reset()
+    if (this.enabled) this.selectSignals()
+  }
+
+  private selectSignals(): void {
+    const { projectName, collab } = this.host.store.getState()
+    this.names = readWatchList(tabWatchListKey(projectName, collab), projectName).slice(0, 64)
+  }
+
+  enable(enabled: boolean): void {
+    if (this.enabled === enabled) return
+    this.enabled = enabled
+    if (!enabled) this.host.sim.endCapture()
+    this.tags.record(enabled, this.host.lastFrame?.simTime ?? 0)
+    if (enabled) {
+      this.selectSignals()
+      this.gap = !!this.history.count || this.busy
+      this.nextWall = 0
+    }
+    this.notify()
+  }
+
+  private signals() {
+    if (!this.names.length) return null
+    const table = this.host.plcWatch
+    if (!table) return null
+    const aliases = watchAliasesOf(this.host.plcAliases)
+    const selected: Record<string, LiveWatchValue> = Object.create(null)
+    for (const name of this.names) {
+      const key = resolveWatchKey(table, name, aliases)
+      if (key !== null) selected[name] = table[key]!
+    }
+    return selected
+  }
+
+  private stopEncoder(): void {
+    this.worker?.terminate()
+    this.worker = this.previous = this.final = undefined
+    this.busy = false
+  }
+
+  finish(): void {
+    this.flush()
+    this.stopped = true
+    if (!this.busy) this.stopEncoder()
+  }
+
+  private fail(): void {
+    this.failed = true
+    this.stopEncoder()
+    this.notify()
+  }
+
+  private createWorker(): Worker {
+    const worker = new Worker(new URL('./recording.worker.ts', import.meta.url), { type: 'module', name: 'recording' })
+    worker.onerror = () => { if (worker === this.worker) this.fail() }
+    worker.onmessage = ({ data }: MessageEvent<RecordingPacket>) => {
+      if (worker !== this.worker) return
+      this.busy = false
+      if (!this.history.accept(data)) return this.fail()
+      // the tag history covers what the frames cover: when old frames expire, so do the changes before them
+      if (this.history.start > this.tags.exactFrom) this.tags.trimBefore(this.history.start)
+      const now = performance.now()
+      if (now >= this.nextNotice || this.stopped || this.host.store.getState().paused) {
+        this.nextNotice = now + 200
+        this.notify()
+      }
+      const final = this.final
+      this.final = undefined
+      if (final) this.observe(final.frame, true, final.watch)
+      if (this.stopped && !this.busy) this.stopEncoder()
+    }
+    return worker
+  }
+
+  // At most one pending message. Keep the final paused frame even when the encoder is busy.
+  observe(frame: BoxFrame, force = false, watch?: Record<string, LiveWatchValue> | null): void {
+    if (!this.enabled || this.failed) return
+    // Sampling and worker backpressure can skip several frames between recordings.
+    this.pending.add(this.poses.read(frame))
+    const now = performance.now()
+    const elapsed = frame.simTime - this.lastTime
+    if (this.previous && elapsed <= 0) return
+    if (this.previous && !force && (now < this.nextWall || elapsed < 0.05 - 1e-6)) return
+    if (this.busy) {
+      if (force) this.final = { frame, watch: this.signals() }
+      return
+    }
+    try {
+      const gap = this.gap || (!!this.previous && elapsed > 0.25 && (now - this.lastWall > 250 || elapsed > 0.6))
+      const worker = this.worker ??= this.createWorker()
+      const patch: Partial<BoxFrame> = { ...frame }
+      const rows = this.pending.take(frame.count)
+      const shared = typeof SharedArrayBuffer !== 'undefined' && frame.positions.buffer instanceof SharedArrayBuffer
+      const poseRows = this.previous ? rows : undefined
+      const poses = poseRows && !shared ? packPoses(frame, poseRows, patch) : undefined
+      // FrameWireDecoder keeps immutable records by identity. Send removals explicitly.
+      if (this.previous) {
+        for (const key of [...FRAME_RECORDS, 'partIds', 'shapes', 'shapeRefs', 'loads', 'dressings'] as const) {
+          if (frame[key] === this.previous[key]) delete patch[key]
+          else if (frame[key] === undefined) patch[key] = undefined
+        }
+      }
+      worker.postMessage({ patch, poses, poseRows, gap, watch: watch === undefined ? this.signals() : watch, budget: this.history.budget } satisfies RecordAsk)
+      this.busy = true
+      this.previous = frame
+      this.gap = false
+      this.lastTime = frame.simTime
+      this.lastWall = now
+      const cost = performance.now() - now
+      this.cost += cost
+      this.samples++
+      this.interval = Math.min(250, Math.max(50, this.interval * 0.85 + Math.min(cost, 5) * 15))
+      this.nextWall = now + this.interval - 4
+    } catch (err) {
+      this.fail()
+      console.warn('Recording stopped', err)
+    }
+  }
+
+  /** a frame's tag changes, from the sim worker */
+  acceptTags(changes: readonly TagChange[]): void {
+    this.tags.accept(changes)
+  }
+
+  /** Input capture stopped (SimClient.replayCut): the strip shows where exact replay ends, even with no new samples. */
+  replayCut(): void {
+    this.notify()
+  }
+
+  flush(): void {
+    const frame = this.host.lastFrame
+    if (frame && frame.simTime > this.lastTime) this.observe(frame, true)
+    this.notify()
+  }
+
+  info() {
+    const h = this.history
+    return { enabled: this.enabled, failed: this.failed, start: h.start, end: h.end, frames: h.count, bytes: h.bytes,
+      budget: h.budget, watch: this.names, meanPostMs: this.cost / Math.max(1, this.samples),
+      tagChanges: { count: this.tags.count, exactFrom: this.tags.exactFrom } }
+  }
+
+  // A still uses the current camera, with the sim and all live I/O continuing behind it.
+  async capture<T>(time: number, take: () => Promise<T>): Promise<T> {
+    const recorded = this.history.sample(time)
+    if (!recorded || this.host.store.getState().liveFollowing) throw new Error('recorded frame unavailable')
+    const sample = { ...recorded }
+    const prior = this.preview
+    const priorTime = this.time
+    this.show(sample, time)
+    try {
+      const result = await take()
+      if (this.preview !== sample) throw new Error('the displayed run changed during capture')
+      return result
+    } finally {
+      if (this.preview === sample) {
+        if (prior) this.show(prior, priorTime)
+        else this.leave()
+      }
+    }
+  }
+
+  seek(time: number, playing = false): void {
+    const s = this.host.store.getState()
+    if (s.liveFollowing) return
+    const sample = this.history.sample(time)
+    if (!sample) return
+    if (s.running && !s.paused) this.host.setPaused(true)
+    this.expanded = true
+    this.playing = playing
+    this.show(sample, time)
+  }
+
+  private show(sample: RecordedSample, time: number): void {
+    if (!this.preview && !this.host.store.getState().running) {
+      this.idle = true
+      this.host.view.setRunning(true)
+    }
+    this.time = time
+    this.preview = sample
+    this.host.view.applyBoxFrame(sample.frame)
+    this.notify()
+  }
+
+  leave(): void {
+    this.playing = false
+    if (!this.preview) return
+    this.preview = null
+    if (this.idle) {
+      this.idle = false
+      this.host.view.setRunning(false)
+      this.restoreIdle()
+    } else if (this.host.lastFrame) this.host.view.applyBoxFrame(this.host.lastFrame)
+    this.notify()
+  }
+
+  /**
+   * Download the clip from `from` to `to` as run.oiprec; its size, or 0 when no sample is in it. `replay` adds the
+   * run's input log to the header, which holds the starting scene with its part code and the program source, so a
+   * replay of the file (scripts/replay-recording.mjs) can rebuild the run. Throws a {@link ReplayRefused} without one.
+   */
+  async save(from = this.history.start, to = this.history.end, replay = false): Promise<number> {
+    const clip = this.history.clip(from, to)
+    if (!clip.packets.length) return 0
+    let inputs: { build: string; log: RunLog } | undefined
+    if (replay) {
+      const log = await this.host.sim.readRun()
+      if (!log) throw new ReplayRefused()
+      inputs = { build: __BUILD_ID__, log }
+    }
+    const chunks = recordingFile(clip, this.tags, this.host.sim.flowFacts.all(), from, to, inputs)
+    const blob = new Blob(chunks as Uint8Array<ArrayBuffer>[], { type: 'application/octet-stream' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'run.oiprec'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    return blob.size
+  }
+}

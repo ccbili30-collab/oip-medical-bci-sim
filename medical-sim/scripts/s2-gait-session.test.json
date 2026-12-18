@@ -1,0 +1,62 @@
+{
+  "name": "BCI walk intent synchronizes treadmill + gait exoskeleton + dorsiflexion FES, then postural sway triggers fall-arrest catch and recovery",
+  "duration": 34,
+  "checks": [
+    {
+      "eventually": true,
+      "within": 8,
+      "tag": "Treadmill_Running",
+      "equals": true
+    },
+    {
+      "eventually": true,
+      "within": 12,
+      "tag": "Gait_DorsiFES",
+      "equals": true
+    },
+    {
+      "eventually": true,
+      "within": 18,
+      "tag": "Gait_Steps",
+      "min": 8
+    },
+    {
+      "eventually": true,
+      "within": 18,
+      "tag": "DistanceWalkedM",
+      "min": 4.0
+    },
+    {
+      "eventually": true,
+      "within": 24,
+      "tag": "Gait_FallArrest",
+      "equals": true
+    },
+    {
+      "eventually": true,
+      "within": 24,
+      "tag": "FallCatchCount",
+      "min": 1
+    },
+    {
+      "at": 22.0,
+      "tag": "Treadmill_Run",
+      "equals": false
+    },
+    {
+      "at": 22.0,
+      "tag": "Gait_BWS_LiftM",
+      "min": 0.30
+    },
+    {
+      "at": 31.0,
+      "tag": "Gait_FallArrest",
+      "equals": false
+    },
+    {
+      "always": true,
+      "tag": "BWS_Gantry_Fault",
+      "equals": false
+    }
+  ]
+}

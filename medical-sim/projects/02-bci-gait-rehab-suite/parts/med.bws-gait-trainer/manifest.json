@@ -1,0 +1,844 @@
+{
+  "id": "med.bws-gait-trainer",
+  "name": "BWS Robotic Gait Exoskeleton",
+  "category": "Medical",
+  "description": "Bilateral lower-limb robotic gait orthosis with dynamic body-weight support unloading carriage, dorsiflexion FES, and fall-arrest lock.",
+  "geometry": {
+    "kind": "rig",
+    "links": [
+      {
+        "name": "mastFoot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.44,
+            0.08,
+            0.92
+          ]
+        },
+        "offset": [
+          -0.62,
+          0.04,
+          0
+        ],
+        "color": [
+          0.5,
+          0.57,
+          0.65
+        ],
+        "metalness": 0.55,
+        "roughness": 0.32
+      },
+      {
+        "name": "mastTower",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.22,
+            2.08,
+            0.28
+          ]
+        },
+        "offset": [
+          -0.62,
+          1.12,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.12,
+        "roughness": 0.35
+      },
+      {
+        "name": "mastRail",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.06,
+            1.68,
+            0.14
+          ]
+        },
+        "offset": [
+          -0.49,
+          1.24,
+          0
+        ],
+        "color": [
+          0.5,
+          0.57,
+          0.65
+        ],
+        "metalness": 0.6,
+        "roughness": 0.28
+      },
+      {
+        "name": "mastCrown",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.3,
+            0.12,
+            0.34
+          ]
+        },
+        "offset": [
+          -0.62,
+          2.2,
+          0
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.2,
+        "roughness": 0.4
+      },
+      {
+        "name": "fallCatch",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.065,
+          "height": 0.09
+        },
+        "offset": [
+          -0.62,
+          2.31,
+          0
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.96,
+              0.06,
+              0.06
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "gaitScreenBack",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.52,
+            0.22,
+            0.03
+          ]
+        },
+        "offset": [
+          -0.55,
+          1.72,
+          0.165
+        ],
+        "color": [
+          0.012,
+          0.024,
+          0.042
+        ],
+        "metalness": 0.1,
+        "roughness": 0.3,
+        "collision": "none"
+      },
+      {
+        "name": "gaitHudLabel",
+        "shape": {
+          "kind": "label",
+          "textFrom": "gaitHud",
+          "text": "BWS GAIT READY",
+          "size": [
+            0.5,
+            0.19
+          ],
+          "color": [
+            0.03,
+            0.09,
+            0.22
+          ]
+        },
+        "offset": [
+          -0.55,
+          1.72,
+          0.184
+        ]
+      },
+      {
+        "name": "bwsCarriage",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0,
+          1.22,
+          0
+        ]
+      },
+      {
+        "name": "bwsBoom",
+        "parent": "bwsCarriage",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.64,
+            0.1,
+            0.14
+          ]
+        },
+        "offset": [
+          -0.28,
+          0.02,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.15,
+        "roughness": 0.35
+      },
+      {
+        "name": "pelvisRing",
+        "parent": "bwsCarriage",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.26,
+            0.16,
+            0.46
+          ]
+        },
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "color": [
+          0.018,
+          0.055,
+          0.135
+        ],
+        "metalness": 0.08,
+        "roughness": 0.78
+      },
+      {
+        "name": "torsoPhantom",
+        "parent": "bwsCarriage",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.22,
+            0.54,
+            0.36
+          ]
+        },
+        "offset": [
+          0,
+          0.35,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.05,
+        "roughness": 0.6,
+        "collision": "none"
+      },
+      {
+        "name": "headPhantom",
+        "parent": "bwsCarriage",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.095,
+          "height": 0.2
+        },
+        "offset": [
+          0.02,
+          0.76,
+          0
+        ],
+        "color": [
+          0.64,
+          0.68,
+          0.74
+        ],
+        "metalness": 0.1,
+        "roughness": 0.5,
+        "collision": "none"
+      },
+      {
+        "name": "eegBand",
+        "parent": "bwsCarriage",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.102,
+          "height": 0.06
+        },
+        "offset": [
+          0.02,
+          0.81,
+          0
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.2,
+        "roughness": 0.45,
+        "collision": "none"
+      },
+      {
+        "name": "dorsiFes",
+        "parent": "bwsCarriage",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.032,
+          "height": 0.04
+        },
+        "offset": [
+          0.02,
+          0.88,
+          0
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.04,
+              0.82,
+              0.98
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "leftHipPivot",
+        "parent": "bwsCarriage",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0,
+          -0.06,
+          -0.22
+        ]
+      },
+      {
+        "name": "leftHipMotor",
+        "parent": "leftHipPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.062,
+          "height": 0.09
+        },
+        "offset": [
+          0,
+          0,
+          -0.04
+        ],
+        "rotation": [
+          1.57079633,
+          0,
+          0
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.3,
+        "roughness": 0.35,
+        "collision": "none"
+      },
+      {
+        "name": "leftThigh",
+        "parent": "leftHipPivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.065,
+            0.42,
+            0.065
+          ]
+        },
+        "offset": [
+          0,
+          -0.21,
+          0
+        ],
+        "color": [
+          0.032,
+          0.042,
+          0.056
+        ],
+        "metalness": 0.3,
+        "roughness": 0.45,
+        "collision": "none"
+      },
+      {
+        "name": "leftThighCuff",
+        "parent": "leftHipPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.072,
+          "height": 0.12
+        },
+        "offset": [
+          0,
+          -0.22,
+          0.05
+        ],
+        "color": [
+          0.004,
+          0.45,
+          0.56
+        ],
+        "metalness": 0.1,
+        "roughness": 0.55,
+        "collision": "none"
+      },
+      {
+        "name": "leftKneePivot",
+        "parent": "leftHipPivot",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0,
+          -0.42,
+          0
+        ]
+      },
+      {
+        "name": "leftKneeMotor",
+        "parent": "leftKneePivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.052,
+          "height": 0.085
+        },
+        "offset": [
+          0,
+          0,
+          -0.035
+        ],
+        "rotation": [
+          1.57079633,
+          0,
+          0
+        ],
+        "color": [
+          0.5,
+          0.57,
+          0.65
+        ],
+        "metalness": 0.6,
+        "roughness": 0.28,
+        "collision": "none"
+      },
+      {
+        "name": "leftShank",
+        "parent": "leftKneePivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.055,
+            0.42,
+            0.055
+          ]
+        },
+        "offset": [
+          0,
+          -0.21,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.15,
+        "roughness": 0.35,
+        "collision": "none"
+      },
+      {
+        "name": "leftAfoFoot",
+        "parent": "leftKneePivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.24,
+            0.05,
+            0.11
+          ]
+        },
+        "offset": [
+          0.06,
+          -0.43,
+          0.04
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.15,
+        "roughness": 0.45,
+        "collision": "none"
+      },
+      {
+        "name": "leftStance",
+        "parent": "leftKneePivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.1,
+            0.025,
+            0.12
+          ]
+        },
+        "offset": [
+          0.06,
+          -0.4,
+          0.04
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.06,
+              0.88,
+              0.28
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "rightHipPivot",
+        "parent": "bwsCarriage",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0,
+          -0.06,
+          0.22
+        ]
+      },
+      {
+        "name": "rightHipMotor",
+        "parent": "rightHipPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.062,
+          "height": 0.09
+        },
+        "offset": [
+          0,
+          0,
+          0.04
+        ],
+        "rotation": [
+          1.57079633,
+          0,
+          0
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.3,
+        "roughness": 0.35,
+        "collision": "none"
+      },
+      {
+        "name": "rightThigh",
+        "parent": "rightHipPivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.065,
+            0.42,
+            0.065
+          ]
+        },
+        "offset": [
+          0,
+          -0.21,
+          0
+        ],
+        "color": [
+          0.032,
+          0.042,
+          0.056
+        ],
+        "metalness": 0.3,
+        "roughness": 0.45,
+        "collision": "none"
+      },
+      {
+        "name": "rightThighCuff",
+        "parent": "rightHipPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.072,
+          "height": 0.12
+        },
+        "offset": [
+          0,
+          -0.22,
+          -0.05
+        ],
+        "color": [
+          0.004,
+          0.45,
+          0.56
+        ],
+        "metalness": 0.1,
+        "roughness": 0.55,
+        "collision": "none"
+      },
+      {
+        "name": "rightKneePivot",
+        "parent": "rightHipPivot",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0,
+          -0.42,
+          0
+        ]
+      },
+      {
+        "name": "rightKneeMotor",
+        "parent": "rightKneePivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.052,
+          "height": 0.085
+        },
+        "offset": [
+          0,
+          0,
+          0.035
+        ],
+        "rotation": [
+          1.57079633,
+          0,
+          0
+        ],
+        "color": [
+          0.5,
+          0.57,
+          0.65
+        ],
+        "metalness": 0.6,
+        "roughness": 0.28,
+        "collision": "none"
+      },
+      {
+        "name": "rightShank",
+        "parent": "rightKneePivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.055,
+            0.42,
+            0.055
+          ]
+        },
+        "offset": [
+          0,
+          -0.21,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.15,
+        "roughness": 0.35,
+        "collision": "none"
+      },
+      {
+        "name": "rightAfoFoot",
+        "parent": "rightKneePivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.24,
+            0.05,
+            0.11
+          ]
+        },
+        "offset": [
+          0.06,
+          -0.43,
+          -0.04
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.15,
+        "roughness": 0.45,
+        "collision": "none"
+      },
+      {
+        "name": "rightStance",
+        "parent": "rightKneePivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.1,
+            0.025,
+            0.12
+          ]
+        },
+        "offset": [
+          0.06,
+          -0.4,
+          -0.04
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.98,
+              0.56,
+              0.03
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      }
+    ],
+    "joints": [
+      {
+        "name": "bwsLift",
+        "link": "bwsCarriage",
+        "type": "prismatic",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "min": -0.05,
+        "max": 0.45,
+        "servo": {
+          "maxVelocity": 0.8,
+          "maxAccel": 3,
+          "maxDecel": 5
+        }
+      },
+      {
+        "name": "leftHip",
+        "link": "leftHipPivot",
+        "type": "revolute",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "min": -0.66322512,
+        "max": 0.80285146,
+        "servo": {
+          "maxVelocity": 3.2,
+          "maxAccel": 10,
+          "maxDecel": 14
+        }
+      },
+      {
+        "name": "leftKnee",
+        "link": "leftKneePivot",
+        "type": "revolute",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "min": -1.36135682,
+        "max": 0.08726646,
+        "servo": {
+          "maxVelocity": 3.2,
+          "maxAccel": 10,
+          "maxDecel": 14
+        }
+      },
+      {
+        "name": "rightHip",
+        "link": "rightHipPivot",
+        "type": "revolute",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "min": -0.66322512,
+        "max": 0.80285146,
+        "servo": {
+          "maxVelocity": 3.2,
+          "maxAccel": 10,
+          "maxDecel": 14
+        }
+      },
+      {
+        "name": "rightKnee",
+        "link": "rightKneePivot",
+        "type": "revolute",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "min": -1.36135682,
+        "max": 0.08726646,
+        "servo": {
+          "maxVelocity": 3.2,
+          "maxAccel": 10,
+          "maxDecel": 14
+        }
+      }
+    ],
+    "bounds": {
+      "length": 1.35,
+      "width": 1,
+      "top": 2.38,
+      "bottom": 0,
+      "centerX": -0.22,
+      "centerZ": 0
+    }
+  },
+  "materials": []
+}

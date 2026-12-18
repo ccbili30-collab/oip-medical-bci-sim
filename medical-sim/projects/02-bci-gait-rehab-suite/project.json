@@ -1,0 +1,25 @@
+{
+  "version": 9,
+  "name": "BCI Robotic Gait & Dynamic Body-Weight Support Suite",
+  "scene": "scene.json",
+  "packages": [
+    "parts/oip.floor-marking",
+    "parts/oip.belt-conveyor",
+    "parts/med.bws-gait-trainer",
+    "parts/oip.gantry",
+    "parts/med.neural-gait-console",
+    "parts/oip.light-curtain",
+    "parts/oip.platform",
+    "parts/oip.vision-camera",
+    "parts/oip.stack-light",
+    "parts/oip.shape",
+    "parts/oip.push-button"
+  ],
+  "program": [
+    "plc/program.st"
+  ],
+  "tests": [
+    "tests/fall-arrest-mqtt.test.json",
+    "tests/gait-bci-session.test.json"
+  ]
+}

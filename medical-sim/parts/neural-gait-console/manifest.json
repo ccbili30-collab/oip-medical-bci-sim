@@ -1,0 +1,274 @@
+{
+  "id": "med.neural-gait-console",
+  "name": "Gait BCI & Balance Console",
+  "category": "Medical",
+  "description": "Bedside motor-imagery gait decoder and optical postural sway sensor tower with live MQTT override support.",
+  "geometry": {
+    "kind": "rig",
+    "links": [
+      {
+        "name": "base",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.52,
+            0.08,
+            0.48
+          ]
+        },
+        "offset": [
+          0,
+          0.04,
+          0
+        ],
+        "color": [
+          0.5,
+          0.57,
+          0.65
+        ],
+        "metalness": 0.55,
+        "roughness": 0.32
+      },
+      {
+        "name": "cabinet",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.42,
+            1.18,
+            0.38
+          ]
+        },
+        "offset": [
+          0,
+          0.67,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.1,
+        "roughness": 0.35
+      },
+      {
+        "name": "collar",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.44,
+            0.06,
+            0.4
+          ]
+        },
+        "offset": [
+          0,
+          1.29,
+          0
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.2,
+        "roughness": 0.4
+      },
+      {
+        "name": "screenFrame",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.06,
+            0.44,
+            0.68
+          ]
+        },
+        "offset": [
+          0.08,
+          1.6,
+          0
+        ],
+        "color": [
+          0.025,
+          0.038,
+          0.058
+        ],
+        "metalness": 0.25,
+        "roughness": 0.45
+      },
+      {
+        "name": "screenBg",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.02,
+            0.38,
+            0.62
+          ]
+        },
+        "offset": [
+          0.11,
+          1.6,
+          0
+        ],
+        "color": [
+          0.012,
+          0.024,
+          0.042
+        ],
+        "metalness": 0.05,
+        "roughness": 0.25,
+        "collision": "none"
+      },
+      {
+        "name": "consoleHudLabel",
+        "shape": {
+          "kind": "label",
+          "textFrom": "consoleHud",
+          "text": "GAIT BCI TOWER",
+          "size": [
+            0.6,
+            0.34
+          ],
+          "color": [
+            0.03,
+            0.09,
+            0.22
+          ]
+        },
+        "offset": [
+          0.124,
+          1.6,
+          0
+        ],
+        "rotation": [
+          0,
+          1.57079633,
+          0
+        ]
+      },
+      {
+        "name": "walkIntentLamp",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.026,
+          "height": 0.05
+        },
+        "offset": [
+          0.08,
+          1.86,
+          -0.22
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.06,
+              0.88,
+              0.28
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "dorsiCueLamp",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.026,
+          "height": 0.05
+        },
+        "offset": [
+          0.08,
+          1.86,
+          -0.07
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.04,
+              0.82,
+              0.98
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "swayWarnLamp",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.026,
+          "height": 0.05
+        },
+        "offset": [
+          0.08,
+          1.86,
+          0.08
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.98,
+              0.56,
+              0.03
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "fallAlarmLamp",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.026,
+          "height": 0.05
+        },
+        "offset": [
+          0.08,
+          1.86,
+          0.23
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.96,
+              0.06,
+              0.06
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      }
+    ],
+    "joints": [],
+    "bounds": {
+      "length": 0.62,
+      "width": 0.74,
+      "top": 1.92,
+      "bottom": 0
+    }
+  },
+  "materials": []
+}

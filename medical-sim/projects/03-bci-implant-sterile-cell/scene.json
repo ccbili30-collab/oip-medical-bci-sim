@@ -1,0 +1,349 @@
+{
+  "version": 4,
+  "parts": [
+    {
+      "id": "cleanroom-zone",
+      "type": "part",
+      "packageId": "oip.floor-marking",
+      "position": [
+        4.2,
+        0,
+        -0.3
+      ],
+      "rotationY": 0,
+      "params": {
+        "length": 11.4,
+        "width": 7.8,
+        "style": "border",
+        "borderWidth": 0.14,
+        "primaryColor": "#6366f1"
+      }
+    },
+    {
+      "id": "sterile-line",
+      "type": "part",
+      "packageId": "oip.belt-conveyor",
+      "position": [
+        0,
+        0.8,
+        0
+      ],
+      "rotationY": 0,
+      "params": {
+        "fpmUnits": false,
+        "segments": [
+          [
+            8,
+            0
+          ]
+        ],
+        "width": 0.65,
+        "standHeight": 0.8,
+        "speed": 0.55,
+        "beltColor": "#e2e8f0",
+        "beltTexture": "modular",
+        "guardHeight": 0.12,
+        "speedTag": "Line_Speed",
+        "runTag": "Line_Run",
+        "runningTag": "Line_Running"
+      }
+    },
+    {
+      "id": "udi-scanner",
+      "type": "part",
+      "packageId": "oip.barcode-scanner",
+      "position": [
+        1.35,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "params": {
+        "width": 0.85,
+        "clearance": 0.55,
+        "showBeam": true,
+        "beamColor": "#06b6d4",
+        "readTag": "UDI_Read",
+        "countTag": "UDI_Count",
+        "labelTag": "UDI_Label"
+      }
+    },
+    {
+      "id": "qc-portal",
+      "type": "part",
+      "packageId": "med.impedance-tester",
+      "position": [
+        2.75,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "params": {
+        "probeDuration": 0.9
+      }
+    },
+    {
+      "id": "uvc-tunnel",
+      "type": "part",
+      "packageId": "med.uvc-sterilizer",
+      "position": [
+        4.45,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "params": {
+        "irradianceMw": 50,
+        "targetDoseMj": 30
+      }
+    },
+    {
+      "id": "sterile-dispatch",
+      "type": "part",
+      "packageId": "oip.despawner",
+      "position": [
+        8.48,
+        0.35,
+        0
+      ],
+      "rotationY": 0,
+      "params": {
+        "length": 0.95,
+        "width": 0.95,
+        "height": 0.85,
+        "showReadout": true,
+        "countTag": "SterilePass_Count"
+      }
+    },
+    {
+      "id": "hospital-agv",
+      "type": "part",
+      "packageId": "oip.agv",
+      "position": [
+        7.5,
+        0,
+        -3
+      ],
+      "rotationY": 3.141593,
+      "params": {
+        "driveSpeed": 1.4,
+        "turnSpeed": 120,
+        "commandTag": "AGV_Cmd",
+        "executeTag": "AGV_Exec",
+        "doneTag": "AGV_Done",
+        "forkTag": "AGV_Fork",
+        "waypoints": [
+          [
+            7.5,
+            -3,
+            180,
+            0
+          ],
+          [
+            2.2,
+            -3,
+            180,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "qc-cam",
+      "type": "part",
+      "packageId": "oip.vision-camera",
+      "position": [
+        2.75,
+        0,
+        1.65
+      ],
+      "rotationY": 3.141593,
+      "params": {
+        "mountHeight": 2.25,
+        "tiltDeg": 18
+      }
+    },
+    {
+      "id": "cleanroom-beacon",
+      "type": "part",
+      "packageId": "oip.stack-light",
+      "position": [
+        2.75,
+        0,
+        1.25
+      ],
+      "rotationY": 0,
+      "params": {
+        "segments": 4,
+        "tag": "Beacon_Mask"
+      }
+    },
+    {
+      "id": "cleanroom-estop-post",
+      "type": "part",
+      "packageId": "oip.shape",
+      "position": [
+        0.6,
+        0,
+        1.25
+      ],
+      "rotationY": 0,
+      "params": {
+        "length": 0.26,
+        "width": 0.26,
+        "height": 0.92,
+        "color": "#dce4ee"
+      }
+    },
+    {
+      "id": "implant-feeder",
+      "type": "part",
+      "packageId": "oip.box-spawner",
+      "position": [
+        0.45,
+        1.24,
+        0
+      ],
+      "rotationY": 0,
+      "params": {
+        "boxesPerMinute": 10,
+        "product": "med.implant-tray",
+        "boxColors": "#06b6d4,#0ea5e9,#14b8a6",
+        "keepSpacing": true,
+        "conveyorId": "sterile-line",
+        "runTag": "Feed_Run",
+        "countTag": "Feed_Count"
+      }
+    },
+    {
+      "id": "divert-eye-any",
+      "type": "part",
+      "packageId": "oip.diffuse-sensor",
+      "position": [
+        5.64,
+        0.76,
+        -0.382
+      ],
+      "rotationY": 0,
+      "params": {
+        "bracketDrop": 0.04,
+        "tag": "Divert_EyeAny",
+        "maxRange": 0.69
+      }
+    },
+    {
+      "id": "divert-eye-pass",
+      "type": "part",
+      "packageId": "oip.diffuse-sensor",
+      "position": [
+        5.64,
+        0.76,
+        0.382
+      ],
+      "rotationY": 3.141593,
+      "params": {
+        "bracketDrop": 0.04,
+        "mark": "impedancePass",
+        "tag": "Divert_EyePass",
+        "maxRange": 0.69
+      }
+    },
+    {
+      "id": "divert-eye-sterile",
+      "type": "part",
+      "packageId": "oip.diffuse-sensor",
+      "position": [
+        5.56,
+        0.76,
+        -0.382
+      ],
+      "rotationY": 0,
+      "params": {
+        "bracketDrop": 0.04,
+        "mark": "sterile",
+        "tag": "Divert_EyeSterile",
+        "maxRange": 0.69
+      }
+    },
+    {
+      "id": "cleanroom-estop",
+      "type": "part",
+      "packageId": "oip.push-button",
+      "position": [
+        0.6,
+        0.95,
+        1.265
+      ],
+      "rotationY": 0,
+      "params": {
+        "emergencyStop": true,
+        "text": "E-STOP",
+        "tag": "EStop_OK"
+      },
+      "rotationX": -1.570796,
+      "parent": "cleanroom-estop-post"
+    },
+    {
+      "id": "quarantine-sink",
+      "type": "part",
+      "packageId": "oip.despawner",
+      "position": [
+        6.15,
+        0.35,
+        2.78
+      ],
+      "rotationY": 0,
+      "params": {
+        "length": 1.1,
+        "width": 0.9,
+        "height": 0.85,
+        "showReadout": true,
+        "countTag": "Quarantine_Count"
+      }
+    },
+    {
+      "id": "quarantine-belt",
+      "type": "part",
+      "packageId": "oip.belt-conveyor",
+      "position": [
+        6.15,
+        0.8,
+        0.42
+      ],
+      "rotationY": -1.570796,
+      "params": {
+        "fpmUnits": false,
+        "segments": [
+          [
+            2,
+            0
+          ]
+        ],
+        "width": 0.65,
+        "speed": 0.6,
+        "beltColor": "#fee2e2",
+        "beltTexture": "modular",
+        "guardHeight": 0.12,
+        "runTag": "Quar_Run",
+        "standHeight": 0.8
+      }
+    },
+    {
+      "id": "qc-diverter",
+      "type": "part",
+      "packageId": "oip.diverter",
+      "position": [
+        6.15,
+        0.6,
+        -1.4385
+      ],
+      "rotationY": 3.141593,
+      "params": {
+        "divertTime": 0.18,
+        "divertDistance": 0.72,
+        "tag": "Divert_Reject",
+        "standHeight": 0.6
+      }
+    }
+  ]
+}

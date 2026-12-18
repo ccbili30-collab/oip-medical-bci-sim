@@ -1,0 +1,124 @@
+{
+  "id": "oip.light-curtain",
+  "name": "Light Curtain",
+  "category": "Devices",
+  "geometry": {
+    "kind": "rig",
+    "links": [
+      {
+        "name": "field",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0,
+          0.3,
+          0
+        ],
+        "offsetParams": [
+          {
+            "axis": 1,
+            "param": "fieldBottom"
+          }
+        ]
+      },
+      {
+        "name": "beams",
+        "parent": "field",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          -0.7,
+          0.45,
+          0
+        ],
+        "offsetParams": [
+          {
+            "axis": 0,
+            "param": "width",
+            "scale": -0.5
+          },
+          {
+            "axis": 1,
+            "param": "fieldHeight",
+            "scale": 0.5
+          }
+        ],
+        "beam": {
+          "range": 1.4,
+          "rangeParam": "width",
+          "showParam": "showBeam",
+          "axis": [
+            1,
+            0,
+            0
+          ]
+        },
+        "array": {
+          "pitch": {
+            "axis": 1,
+            "spanParam": "fieldHeight",
+            "spanAdd": 0.1,
+            "pitch": 0.1
+          }
+        }
+      }
+    ],
+    "joints": [],
+    "bounds": {
+      "length": 1.57,
+      "width": 0.11,
+      "top": 1.4
+    }
+  },
+  "materials": [
+    {
+      "id": "housing",
+      "color": [
+        0.479,
+        0.509,
+        0.539
+      ],
+      "metalness": 0.6,
+      "roughness": 0.35
+    },
+    {
+      "id": "cap",
+      "color": [
+        0.888,
+        0.508,
+        0.005
+      ],
+      "metalness": 0.1,
+      "roughness": 0.45
+    },
+    {
+      "id": "window",
+      "color": [
+        0.012,
+        0.01,
+        0.01
+      ],
+      "metalness": 0,
+      "roughness": 0.15
+    },
+    {
+      "id": "lens",
+      "color": [
+        0.18,
+        0.18,
+        0.18
+      ],
+      "metalness": 0,
+      "roughness": 0.3
+    }
+  ],
+  "origin": {
+    "app": "v2:7092:1duufxywb08"
+  },
+  "sdk": {
+    "level": 41,
+    "of": "v2:7092:1duufxywb08"
+  }
+}

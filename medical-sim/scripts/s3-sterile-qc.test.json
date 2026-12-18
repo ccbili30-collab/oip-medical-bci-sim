@@ -1,0 +1,46 @@
+{
+  "name": "Cleanroom BCI implant line probes impedance, sterilizes with UV-C, diverts failed units to quarantine, dispatches sterile passes, and runs hospital AGV",
+  "duration": 55,
+  "checks": [
+    {
+      "eventually": true,
+      "within": 22,
+      "tag": "QC_TestedCount",
+      "min": 2
+    },
+    {
+      "eventually": true,
+      "within": 26,
+      "tag": "UVC_SterilizedCount",
+      "min": 2
+    },
+    {
+      "eventually": true,
+      "within": 34,
+      "tag": "SterilePass_Count",
+      "min": 2
+    },
+    {
+      "eventually": true,
+      "within": 45,
+      "tag": "Quarantine_Count",
+      "min": 1
+    },
+    {
+      "eventually": true,
+      "within": 48,
+      "tag": "AgvState",
+      "min": 1
+    },
+    {
+      "at": 54,
+      "tag": "Quarantine_Count",
+      "min": 1
+    },
+    {
+      "at": 54,
+      "tag": "SterilePass_Count",
+      "min": 2
+    }
+  ]
+}

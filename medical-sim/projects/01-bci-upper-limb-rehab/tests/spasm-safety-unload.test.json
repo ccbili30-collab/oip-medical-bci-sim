@@ -1,0 +1,46 @@
+{
+  "name": "External MQTT spasticity injection immediately cuts FES and latches safe compliant unload",
+  "duration": 14,
+  "inputs": [
+    { "at": 0.5, "tag": "MQTT_BCI_Override", "value": true },
+    { "at": 0.5, "tag": "MQTT_BCI_Intent", "value": 1 },
+    { "at": 0.5, "tag": "MQTT_BCI_Conf", "value": 88.0 },
+    { "at": 0.5, "tag": "MQTT_EMG_Spasm", "value": 18.0 },
+    { "at": 5.5, "tag": "MQTT_EMG_Spasm", "value": 92.0 },
+    { "at": 8.0, "tag": "MQTT_EMG_Spasm", "value": 12.0 },
+    { "at": 8.0, "tag": "MQTT_BCI_Intent", "value": 0 }
+  ],
+  "checks": [
+    {
+      "eventually": true,
+      "within": 5.0,
+      "tag": "Exo_ActShdPitch",
+      "min": 35
+    },
+    {
+      "at": 6.2,
+      "tag": "Exo_SpasmFault",
+      "equals": true
+    },
+    {
+      "at": 6.2,
+      "tag": "Exo_FES_Active",
+      "equals": false
+    },
+    {
+      "at": 6.2,
+      "tag": "Rehab_State",
+      "equals": 90
+    },
+    {
+      "at": 12.5,
+      "tag": "Exo_SpasmFault",
+      "equals": false
+    },
+    {
+      "at": 12.5,
+      "tag": "Exo_ActShdPitch",
+      "max": 12
+    }
+  ]
+}

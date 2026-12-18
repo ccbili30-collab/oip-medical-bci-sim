@@ -1,0 +1,64 @@
+{
+  "name": "MI-BCI triggers Assist-As-Needed reach, FES grasp, physical ADL cup transfer across load cells, and spasticity safety unload + recovery",
+  "duration": 36,
+  "checks": [
+    {
+      "eventually": true,
+      "within": 12,
+      "tag": "Exo_FES_Active",
+      "equals": true
+    },
+    {
+      "eventually": true,
+      "within": 15,
+      "tag": "Exo_ActShdPitch",
+      "min": 42
+    },
+    {
+      "eventually": true,
+      "within": 15,
+      "tag": "Exo_ActElbow",
+      "min": 65
+    },
+    {
+      "eventually": true,
+      "within": 16,
+      "tag": "Table_PadB_OK",
+      "equals": true
+    },
+    {
+      "eventually": true,
+      "within": 16,
+      "tag": "Table_PadB_Kg",
+      "min": 0.5
+    },
+    {
+      "eventually": true,
+      "within": 18,
+      "tag": "SuccessTrials",
+      "min": 1
+    },
+    {
+      "eventually": true,
+      "within": 28,
+      "tag": "SpasmEventCount",
+      "min": 1
+    },
+    {
+      "eventually": true,
+      "within": 28,
+      "tag": "Exo_SpasmFault",
+      "equals": true
+    },
+    {
+      "at": 35,
+      "tag": "Exo_SpasmFault",
+      "equals": false
+    },
+    {
+      "always": true,
+      "tag": "Cobot_Fault",
+      "equals": false
+    }
+  ]
+}

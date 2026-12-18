@@ -1,0 +1,30 @@
+{
+  "version": 9,
+  "name": "ISO-5 Cleanroom BCI Implant QC & UV-C Sterile Cell",
+  "scene": "scene.json",
+  "packages": [
+    "parts/med.implant-tray",
+    "parts/oip.floor-marking",
+    "parts/oip.belt-conveyor",
+    "parts/oip.barcode-scanner",
+    "parts/med.impedance-tester",
+    "parts/med.uvc-sterilizer",
+    "parts/oip.despawner",
+    "parts/oip.agv",
+    "parts/oip.vision-camera",
+    "parts/oip.stack-light",
+    "parts/oip.shape",
+    "parts/oip.box-spawner",
+    "parts/oip.box",
+    "parts/oip.diffuse-sensor",
+    "parts/oip.push-button",
+    "parts/oip.diverter"
+  ],
+  "program": [
+    "plc/program.st"
+  ],
+  "tests": [
+    "tests/mqtt-fault-quarantine.test.json",
+    "tests/sterile-qc-flow.test.json"
+  ]
+}

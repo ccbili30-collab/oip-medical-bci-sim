@@ -1,0 +1,396 @@
+{
+  "id": "med.rehab-target-table",
+  "name": "Instrumented Rehab Table",
+  "category": "Medical",
+  "description": "Height-adjustable clinical therapy table with dual physics load cells, illuminated ADL reach target pads, and force biofeedback display.",
+  "geometry": {
+    "kind": "rig",
+    "links": [
+      {
+        "name": "footLeft",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.64,
+            0.05,
+            0.1
+          ]
+        },
+        "offset": [
+          0,
+          0.025,
+          -0.52
+        ],
+        "color": [
+          0.5,
+          0.56,
+          0.64
+        ],
+        "metalness": 0.55,
+        "roughness": 0.3
+      },
+      {
+        "name": "footRight",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.64,
+            0.05,
+            0.1
+          ]
+        },
+        "offset": [
+          0,
+          0.025,
+          0.52
+        ],
+        "color": [
+          0.5,
+          0.56,
+          0.64
+        ],
+        "metalness": 0.55,
+        "roughness": 0.3
+      },
+      {
+        "name": "legLeft",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.1,
+            0.69,
+            0.1
+          ]
+        },
+        "offset": [
+          0,
+          0.395,
+          -0.52
+        ],
+        "color": [
+          0.87,
+          0.91,
+          0.95
+        ],
+        "metalness": 0.15,
+        "roughness": 0.35
+      },
+      {
+        "name": "legRight",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.1,
+            0.69,
+            0.1
+          ]
+        },
+        "offset": [
+          0,
+          0.395,
+          0.52
+        ],
+        "color": [
+          0.87,
+          0.91,
+          0.95
+        ],
+        "metalness": 0.15,
+        "roughness": 0.35
+      },
+      {
+        "name": "crossBeam",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.08,
+            0.08,
+            1.04
+          ]
+        },
+        "offset": [
+          0,
+          0.68,
+          0
+        ],
+        "color": [
+          0.5,
+          0.56,
+          0.64
+        ],
+        "metalness": 0.5,
+        "roughness": 0.35
+      },
+      {
+        "name": "tableTop",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.8,
+            0.04,
+            1.32
+          ]
+        },
+        "offset": [
+          0,
+          0.76,
+          0
+        ],
+        "color": [
+          0.87,
+          0.91,
+          0.95
+        ],
+        "metalness": 0.05,
+        "roughness": 0.35
+      },
+      {
+        "name": "trimFront",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.02,
+            0.044,
+            1.34
+          ]
+        },
+        "offset": [
+          -0.405,
+          0.76,
+          0
+        ],
+        "color": [
+          0.03,
+          0.042,
+          0.06
+        ],
+        "metalness": 0.2,
+        "roughness": 0.5,
+        "collision": "none"
+      },
+      {
+        "name": "padA_scale",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.3,
+            0.02,
+            0.3
+          ]
+        },
+        "offset": [
+          0,
+          0.79,
+          -0.36
+        ],
+        "color": [
+          0.76,
+          0.82,
+          0.88
+        ],
+        "metalness": 0.25,
+        "roughness": 0.4,
+        "loadCell": true
+      },
+      {
+        "name": "padB_scale",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.3,
+            0.02,
+            0.3
+          ]
+        },
+        "offset": [
+          0,
+          0.79,
+          0.36
+        ],
+        "color": [
+          0.76,
+          0.82,
+          0.88
+        ],
+        "metalness": 0.25,
+        "roughness": 0.4,
+        "loadCell": true
+      },
+      {
+        "name": "padC_plinth",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.22,
+            0.08,
+            0.22
+          ]
+        },
+        "offset": [
+          0.16,
+          0.82,
+          0
+        ],
+        "color": [
+          0.5,
+          0.56,
+          0.64
+        ],
+        "metalness": 0.4,
+        "roughness": 0.35
+      },
+      {
+        "name": "cueA",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.33,
+            0.012,
+            0.33
+          ]
+        },
+        "offset": [
+          0,
+          0.786,
+          -0.36
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.04,
+              0.82,
+              0.98
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "cueB",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.33,
+            0.012,
+            0.33
+          ]
+        },
+        "offset": [
+          0,
+          0.786,
+          0.36
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.06,
+              0.88,
+              0.28
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "cueC",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.25,
+            0.014,
+            0.25
+          ]
+        },
+        "offset": [
+          0.16,
+          0.865,
+          0
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.08,
+              0.45,
+              1
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "hudBacking",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.025,
+            0.14,
+            0.56
+          ]
+        },
+        "offset": [
+          -0.41,
+          0.65,
+          0
+        ],
+        "color": [
+          0.012,
+          0.024,
+          0.042
+        ],
+        "metalness": 0.1,
+        "roughness": 0.3,
+        "collision": "none"
+      },
+      {
+        "name": "tableHudLabel",
+        "shape": {
+          "kind": "label",
+          "textFrom": "tableHud",
+          "text": "FORCE PAD READY",
+          "size": [
+            0.54,
+            0.12
+          ],
+          "color": [
+            0.03,
+            0.09,
+            0.22
+          ]
+        },
+        "offset": [
+          -0.426,
+          0.65,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.57079633,
+          0
+        ]
+      }
+    ],
+    "joints": [],
+    "bounds": {
+      "length": 0.88,
+      "width": 1.38,
+      "top": 0.9,
+      "bottom": 0
+    }
+  },
+  "materials": []
+}

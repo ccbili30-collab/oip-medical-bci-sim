@@ -1,0 +1,606 @@
+{
+  "id": "med.bci-eeg-station",
+  "name": "BCI EEG Station",
+  "category": "Medical",
+  "description": "64-channel motor-imagery EEG decoder cart with ergonomic patient therapy chair, cortical feedback halo, and live clinical HUD.",
+  "geometry": {
+    "kind": "rig",
+    "links": [
+      {
+        "name": "chairBase",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.34,
+          "height": 0.06
+        },
+        "offset": [
+          -0.15,
+          0.03,
+          0
+        ],
+        "color": [
+          0.479,
+          0.552,
+          0.631
+        ],
+        "metalness": 0.55,
+        "roughness": 0.3
+      },
+      {
+        "name": "chairStem",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.055,
+          "height": 0.42
+        },
+        "offset": [
+          -0.15,
+          0.27,
+          0
+        ],
+        "color": [
+          0.025,
+          0.038,
+          0.058
+        ],
+        "metalness": 0.4,
+        "roughness": 0.4
+      },
+      {
+        "name": "chairSeat",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.52,
+            0.09,
+            0.52
+          ]
+        },
+        "offset": [
+          -0.12,
+          0.5,
+          0
+        ],
+        "color": [
+          0.018,
+          0.055,
+          0.135
+        ],
+        "metalness": 0.05,
+        "roughness": 0.85
+      },
+      {
+        "name": "chairBack",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.1,
+            0.68,
+            0.48
+          ]
+        },
+        "offset": [
+          -0.36,
+          0.86,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.1
+        ],
+        "color": [
+          0.018,
+          0.055,
+          0.135
+        ],
+        "metalness": 0.05,
+        "roughness": 0.85
+      },
+      {
+        "name": "chairHeadrest",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.09,
+            0.22,
+            0.28
+          ]
+        },
+        "offset": [
+          -0.41,
+          1.32,
+          0
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.1,
+        "roughness": 0.6
+      },
+      {
+        "name": "armrestLeft",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.42,
+            0.05,
+            0.08
+          ]
+        },
+        "offset": [
+          -0.12,
+          0.72,
+          -0.28
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.1,
+        "roughness": 0.45
+      },
+      {
+        "name": "torso",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.24,
+            0.52,
+            0.38
+          ]
+        },
+        "offset": [
+          -0.18,
+          0.82,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.05,
+        "roughness": 0.65,
+        "collision": "none"
+      },
+      {
+        "name": "shoulderStrip",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.25,
+            0.06,
+            0.4
+          ]
+        },
+        "offset": [
+          -0.18,
+          1.04,
+          0
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.1,
+        "roughness": 0.5,
+        "collision": "none"
+      },
+      {
+        "name": "neck",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.055,
+          "height": 0.1
+        },
+        "offset": [
+          -0.17,
+          1.13,
+          0
+        ],
+        "color": [
+          0.62,
+          0.66,
+          0.72
+        ],
+        "metalness": 0.1,
+        "roughness": 0.5,
+        "collision": "none"
+      },
+      {
+        "name": "head",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.105,
+          "height": 0.22
+        },
+        "offset": [
+          -0.15,
+          1.28,
+          0
+        ],
+        "color": [
+          0.62,
+          0.66,
+          0.72
+        ],
+        "metalness": 0.1,
+        "roughness": 0.48,
+        "collision": "none"
+      },
+      {
+        "name": "eegCap",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.114,
+          "height": 0.12
+        },
+        "offset": [
+          -0.15,
+          1.35,
+          0
+        ],
+        "color": [
+          0.03,
+          0.08,
+          0.16
+        ],
+        "metalness": 0.15,
+        "roughness": 0.6,
+        "collision": "none"
+      },
+      {
+        "name": "eegAmplifier",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.09,
+            0.055,
+            0.09
+          ]
+        },
+        "offset": [
+          -0.15,
+          1.43,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.2,
+        "roughness": 0.35,
+        "collision": "none"
+      },
+      {
+        "name": "muBand",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.018,
+          "height": 0.03
+        },
+        "offset": [
+          -0.11,
+          1.45,
+          -0.05
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.04,
+              0.82,
+              0.98
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "betaBand",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.018,
+          "height": 0.03
+        },
+        "offset": [
+          -0.11,
+          1.45,
+          0.05
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.08,
+              0.42,
+              1
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "intentLock",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.022,
+          "height": 0.036
+        },
+        "offset": [
+          -0.15,
+          1.47,
+          0
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.06,
+              0.88,
+              0.28
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "fesPulse",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.018,
+          "height": 0.03
+        },
+        "offset": [
+          -0.19,
+          1.45,
+          -0.05
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.98,
+              0.56,
+              0.03
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "spasmAlert",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.02,
+          "height": 0.034
+        },
+        "offset": [
+          -0.19,
+          1.45,
+          0.05
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.96,
+              0.06,
+              0.06
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "cartBase",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.56,
+            0.08,
+            0.52
+          ]
+        },
+        "offset": [
+          0.05,
+          0.04,
+          -0.78
+        ],
+        "color": [
+          0.479,
+          0.552,
+          0.631
+        ],
+        "metalness": 0.5,
+        "roughness": 0.35
+      },
+      {
+        "name": "cartBody",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.46,
+            0.88,
+            0.44
+          ]
+        },
+        "offset": [
+          0.05,
+          0.52,
+          -0.78
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.1,
+        "roughness": 0.35
+      },
+      {
+        "name": "cartAccent",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.48,
+            0.06,
+            0.46
+          ]
+        },
+        "offset": [
+          0.05,
+          0.96,
+          -0.78
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.15,
+        "roughness": 0.4
+      },
+      {
+        "name": "monitorMast",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.032,
+          "height": 0.52
+        },
+        "offset": [
+          -0.04,
+          1.24,
+          -0.78
+        ],
+        "color": [
+          0.479,
+          0.552,
+          0.631
+        ],
+        "metalness": 0.6,
+        "roughness": 0.3
+      },
+      {
+        "name": "monitorHousing",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.06,
+            0.44,
+            0.72
+          ]
+        },
+        "offset": [
+          0.02,
+          1.48,
+          -0.78
+        ],
+        "rotation": [
+          0,
+          -0.35,
+          0
+        ],
+        "color": [
+          0.025,
+          0.038,
+          0.058
+        ],
+        "metalness": 0.3,
+        "roughness": 0.45
+      },
+      {
+        "name": "monitorScreen",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.02,
+            0.38,
+            0.66
+          ]
+        },
+        "offset": [
+          0.05,
+          1.48,
+          -0.78
+        ],
+        "rotation": [
+          0,
+          -0.35,
+          0
+        ],
+        "color": [
+          0.012,
+          0.024,
+          0.042
+        ],
+        "metalness": 0.05,
+        "roughness": 0.25,
+        "collision": "none"
+      },
+      {
+        "name": "hudLabel",
+        "shape": {
+          "kind": "label",
+          "textFrom": "hud",
+          "text": "MI-BCI 64CH READY",
+          "size": [
+            0.64,
+            0.34
+          ],
+          "color": [
+            0.03,
+            0.09,
+            0.22
+          ]
+        },
+        "offset": [
+          0.065,
+          1.48,
+          -0.78
+        ],
+        "rotation": [
+          0,
+          1.22079633,
+          0
+        ]
+      }
+    ],
+    "joints": [],
+    "bounds": {
+      "length": 1,
+      "width": 1.55,
+      "top": 1.75,
+      "bottom": 0,
+      "centerX": -0.08,
+      "centerZ": -0.35
+    }
+  },
+  "materials": []
+}

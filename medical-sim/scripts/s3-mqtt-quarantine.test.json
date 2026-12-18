@@ -1,0 +1,26 @@
+{
+  "name": "MQTT impedance fault injection forces immediate quarantine diversion with zero false sterile releases",
+  "duration": 26,
+  "inputs": [
+    { "at": 0.2, "tag": "MQTT_QC_InjectFault", "value": true }
+  ],
+  "checks": [
+    {
+      "eventually": true,
+      "within": 15,
+      "tag": "QC_TestedCount",
+      "min": 1
+    },
+    {
+      "eventually": true,
+      "within": 24,
+      "tag": "Quarantine_Count",
+      "min": 1
+    },
+    {
+      "always": true,
+      "tag": "SterilePass_Count",
+      "equals": 0
+    }
+  ]
+}

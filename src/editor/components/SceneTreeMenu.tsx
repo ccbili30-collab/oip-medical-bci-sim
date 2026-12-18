@@ -1,0 +1,212 @@
+import { commandDisabledReason, commandEnabled, commandEnabledOn, getCommand, runCommand, runCommandOn, type Command } from '../commands'
+import { primaryKey } from '../keyHint'
+import type { EditorState, EditorStore } from '../store/store'
+import type { EditorController } from '../controller'
+import { buildTreeNode } from '../treeNode'
+import type { TreeNodeSource } from '../treeNode'
+import { defineMessages, t } from '../../core/i18n'
+
+const M = defineMessages('sceneTreeMenu', {
+  breakpoint: 'Add breakpoint…',
+  rename: 'Rename',
+  addChild: 'Add Child Node',
+  wrapsFocus: 'The part open in the Part Editor is the top of the tree and cannot be wrapped',
+  reparent: 'Reparent to New Node',
+  unparent: 'Unparent',
+  hide: 'Hide',
+  show: 'Show',
+  unlock: 'Unlock',
+  lock: 'Lock',
+  ungroup: 'Select Parts Individually',
+  group: 'Select as One',
+  lastNode: 'A part needs at least one node',
+  delete: 'Delete',
+})
+
+// the clipboard block, by command id (editor/commands.ts), with what a selection's properties and tags can be given
+const CLIPBOARD_COMMANDS = ['edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.copyProperties', 'edit.pasteProperties', 'edit.assignController'] as const
+
+const MENU_W = 184
+
+interface SceneTreeMenuProps {
+  /** the right-clicked row, as a TreeNodeSource + the anchor point (set by SceneTree) */
+  menu: { x: number; y: number; src: TreeNodeSource }
+  state: EditorState
+  store: EditorStore
+  controller?: EditorController | null
+  onClose: () => void
+  /** begin the inline rename input for a part row / a rig-link row (view state owned by SceneTree) */
+  beginRename: (id: string) => void
+  beginRenameRig: (partId: string, linkName: string) => void
+}
+
+/**
+ * The scene tree's one context menu for both row kinds: it builds the right-clicked row's
+ * TreeNode and gates every item by capability, so scene parts and rig links share the layout. Split
+ * out of SceneTree so the tree component keeps only tree-render concerns - and so the menu-scoped
+ * derivations below (selection aggregates, reparent caps) run only while a menu is open,
+ * not on every tree render.
+ */
+export function SceneTreeMenu({ menu, state, store, controller, onClose, beginRename, beginRenameRig }: SceneTreeMenuProps) {
+  // the unified TreeNode for the right-clicked row - drives item visibility (caps) + the rig-side dispatch.
+  // The store/controller structurally satisfy the model's dep interfaces.
+  const menuNode = buildTreeNode(menu.src, state, { store, controller: controller ?? null })
+  const menuIsPart = menuNode.kind === 'part'
+  // the rig link the menu targets (for the rename affordance, which begins the inline input - a view concern)
+  const menuRig = menu.src.kind === 'rigLink' ? menu.src : null
+
+  const focusId = state.focusedPartId
+  const selCount = state.selectedIds.length
+  const sel = new Set(state.selectedIds)
+  const selectedParts = state.scene.parts.filter((p) => sel.has(p.id))
+  const allVisible = selectedParts.length > 0 && selectedParts.every((p) => p.visible !== false)
+  const allLocked = selectedParts.length > 0 && selectedParts.every((p) => p.locked === true)
+  const allGrouped = selectedParts.length > 0 && selectedParts.every((p) => p.grouped === true)
+  // "Unparent" lifts to the top of the document (store.unparent): the scene root, or the focused
+  // part inside a session, so a part already directly under the focused part has nowhere to go
+  const canUnparent = selectedParts.some((p) => p.id !== focusId && (p.parent ?? null) !== focusId)
+  // ...and for the same reason the focused part can't be wrapped in a new node (store.reparentToNewNode)
+  const wrapsFocus = focusId !== null && sel.has(focusId)
+  // Of a custom part's commands (partCommands.ts) only the Part Editor is here: it is how a person gets into a part,
+  // and the guides teach it from this menu. The rest act on the definition and are in the Inspector header.
+  const oneCustom = selectedParts.length === 1 && selectedParts[0]!.type === 'part' ? selectedParts[0]! : null
+  const editorCommand = oneCustom ? (focusId === oneCustom.id ? 'part.closeScene' : 'part.openScene') : null
+  const editorTarget = oneCustom ? { partId: oneCustom.id } : null
+  const editorEnabled = editorCommand !== null && editorTarget !== null && commandEnabledOn(editorCommand, editorTarget)
+  // a part's menu is tall (full scene ops); a rig link's is short (the capability subset) - clamp by kind.
+  // The part's height is its 16 items and 4 separators at the default font size.
+  const menuH = menu.src.kind === 'rigLink' ? 232 : 480
+  const menuStyle = { left: Math.min(menu.x, window.innerWidth - MENU_W - 8), top: Math.min(menu.y, window.innerHeight - menuH - 8) }
+
+  // Every shortcut in this menu comes from the active keymap, in this platform's notation (⌘ on a Mac).
+  // A hard-coded label would keep naming the old key after a rebinding in Settings.
+  const bindingLabel = (actionId: string | undefined): string => primaryKey(actionId)
+  const chordLabel = (cmd: Command): string => bindingLabel(cmd.keys)
+
+  const run = (fn: () => void) => () => {
+    fn()
+    onClose()
+  }
+
+  return (
+    <>
+      <div className="context-backdrop" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose() }} />
+      <div className="context-menu" style={menuStyle}>
+        {controller && menu.src.kind === 'part' && <button className="context-item" onClick={run(() => {
+          if (menu.src.kind !== 'part') return
+          controller.sim.flowFacts.requestBreakpoint({ part: menu.src.part.id })
+          store.revealPanel('events')
+        })}>{t(M.breakpoint)}</button>}
+        {/* clipboard + duplicate - multi-select scene ops, part rows only (no rig-link equivalent).
+            Rendered from the command registry: these are the same actions the Edit menu, the
+            palette and Ctrl+X/C/V/D run, so their enablement is one rule, not a per-surface guess. */}
+        {menuIsPart && (
+          <>
+            {CLIPBOARD_COMMANDS.map((id) => {
+              const cmd = getCommand(id)
+              return (
+                cmd && (
+                  <button key={id} className="context-item" disabled={!commandEnabled(id)} title={commandDisabledReason(id) ?? undefined} onClick={run(() => runCommand(id))}>
+                    {cmd.label}
+                    <span className="context-shortcut">{chordLabel(cmd)}</span>
+                  </button>
+                )
+              )
+            })}
+            <div className="context-sep" />
+          </>
+        )}
+        {/* Rename - both kinds; for a rig link it begins the inline input via the rig path (view state) */}
+        {menuNode.caps.rename && (
+          <button
+            className="context-item"
+            disabled={menuIsPart ? selCount !== 1 : state.running}
+            onClick={run(() => (menuRig ? beginRenameRig(menuRig.partId, menuRig.link.name) : beginRename(state.selectedIds[0]!)))}
+          >
+            {t(M.rename)}<span className="context-shortcut">{bindingLabel('edit.rename')}</span>
+          </button>
+        )}
+        {/* Add Child Node - rig links only (caps.addChild); dispatched through the TreeNode model */}
+        {menuNode.caps.addChild && (
+          <button className="context-item" disabled={state.running} onClick={run(() => menuNode.addChild())}>
+            {t(M.addChild)}
+          </button>
+        )}
+        {/* reparent - part rows only. Reordering is a drag or the Move Up/Down shortcuts. */}
+        {menuIsPart && (
+          <>
+            <button
+              className="context-item"
+              disabled={selCount === 0 || wrapsFocus}
+              title={wrapsFocus ? t(M.wrapsFocus) : undefined}
+              onClick={run(() => store.reparentToNewNode())}
+            >
+              {t(M.reparent)}<span className="context-shortcut">{bindingLabel('edit.reparent')}</span>
+            </button>
+            <button className="context-item" disabled={!canUnparent} onClick={run(() => store.unparent(state.selectedIds))}>
+              {t(M.unparent)}
+            </button>
+          </>
+        )}
+        <div className="context-sep" />
+        {/* Hide / Lock - both kinds; a part toggles its whole selection, a rig link toggles itself */}
+        {menuNode.caps.hide && (
+          <button
+            className="context-item"
+            disabled={menuIsPart && selCount === 0}
+            onClick={run(() => (menuIsPart ? store.setVisible(state.selectedIds, !allVisible) : menuNode.setHidden(!menuNode.flags.hidden)))}
+          >
+            {(menuIsPart ? allVisible : !menuNode.flags.hidden) ? t(M.hide) : t(M.show)}
+            {/* the chord acts on selected parts only, so a rig-link row shows none */}
+            {menuIsPart && <span className="context-shortcut">{bindingLabel('edit.toggleVisible')}</span>}
+          </button>
+        )}
+        {menuNode.caps.lock && (
+          <button
+            className="context-item"
+            disabled={menuIsPart && selCount === 0}
+            onClick={run(() => (menuIsPart ? store.setLocked(state.selectedIds, !allLocked) : menuNode.setLocked(!menuNode.flags.locked)))}
+          >
+            {(menuIsPart ? allLocked : menuNode.flags.locked) ? t(M.unlock) : t(M.lock)}
+          </button>
+        )}
+        {menuIsPart && (
+          <button
+            className="context-item"
+            disabled={selCount === 0}
+            onClick={run(() => store.setGrouped(state.selectedIds, !allGrouped))}
+          >
+            {allGrouped ? t(M.ungroup) : t(M.group)}
+            <span className="context-shortcut">{bindingLabel(allGrouped ? 'edit.ungroup' : 'edit.group')}</span>
+          </button>
+        )}
+        {menuIsPart && editorCommand && editorTarget && (
+          <>
+            <div className="context-sep" />
+            <button
+              className="context-item"
+              disabled={!editorEnabled}
+              title={editorEnabled ? undefined : (commandDisabledReason(editorCommand) ?? undefined)}
+              onClick={run(() => runCommandOn(editorCommand, editorTarget))}
+            >
+              {getCommand(editorCommand)?.label ?? editorCommand}
+            </button>
+          </>
+        )}
+        <div className="context-sep" />
+        {/* Delete - both kinds; a part deletes its selection, a rig link its subtree (disabled + explained
+            for the rig's last node, which the controller refuses) */}
+        <button
+          className="context-item"
+          disabled={menuIsPart ? selCount === 0 : state.running || !menuNode.caps.delete}
+          title={!menuIsPart && !menuNode.caps.delete ? t(M.lastNode) : undefined}
+          onClick={run(() => (menuIsPart ? store.deleteSelection() : menuNode.delete()))}
+        >
+          {t(M.delete)}
+          {/* i18n-ok: a key name */}
+          <span className="context-shortcut">Del</span>
+        </button>
+      </div>
+    </>
+  )
+}

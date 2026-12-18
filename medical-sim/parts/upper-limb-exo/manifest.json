@@ -1,0 +1,666 @@
+{
+  "id": "med.upper-limb-exo",
+  "name": "Upper-Limb Rehab Exoskeleton",
+  "category": "Medical",
+  "description": "4-DOF clinical upper-limb neuro-rehabilitation exoskeleton with shoulder/elbow/wrist servos, FES stimulation cuff, and live ROM monitor.",
+  "geometry": {
+    "kind": "rig",
+    "links": [
+      {
+        "name": "plinthBase",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.58,
+            0.08,
+            0.58
+          ]
+        },
+        "offset": [
+          0,
+          0.04,
+          0
+        ],
+        "color": [
+          0.52,
+          0.59,
+          0.67
+        ],
+        "metalness": 0.55,
+        "roughness": 0.32
+      },
+      {
+        "name": "plinthHood",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.46,
+            0.22,
+            0.46
+          ]
+        },
+        "offset": [
+          0,
+          0.19,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.1,
+        "roughness": 0.35
+      },
+      {
+        "name": "columnMain",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.068,
+          "height": 1.18
+        },
+        "offset": [
+          0,
+          0.86,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.15,
+        "roughness": 0.32
+      },
+      {
+        "name": "columnAccent",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.072,
+          "height": 0.12
+        },
+        "offset": [
+          0,
+          1.38,
+          0
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.2,
+        "roughness": 0.4
+      },
+      {
+        "name": "assistActive",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.03,
+            0.06,
+            0.08
+          ]
+        },
+        "offset": [
+          0.08,
+          1.36,
+          -0.06
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.06,
+              0.88,
+              0.28
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "aanBoost",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.03,
+            0.06,
+            0.08
+          ]
+        },
+        "offset": [
+          0.08,
+          1.36,
+          0.06
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.98,
+              0.56,
+              0.03
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "spasmFault",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.042,
+          "height": 0.07
+        },
+        "offset": [
+          0,
+          1.5,
+          0
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.96,
+              0.06,
+              0.06
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ]
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "exoScreenBack",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.03,
+            0.2,
+            0.44
+          ]
+        },
+        "offset": [
+          0.08,
+          1.16,
+          0
+        ],
+        "color": [
+          0.012,
+          0.024,
+          0.042
+        ],
+        "metalness": 0.1,
+        "roughness": 0.3,
+        "collision": "none"
+      },
+      {
+        "name": "exoHudLabel",
+        "shape": {
+          "kind": "label",
+          "textFrom": "exoHud",
+          "text": "EXO 4-DOF READY",
+          "size": [
+            0.42,
+            0.17
+          ],
+          "color": [
+            0.03,
+            0.09,
+            0.22
+          ]
+        },
+        "offset": [
+          0.098,
+          1.16,
+          0
+        ],
+        "rotation": [
+          0,
+          1.57079633,
+          0
+        ]
+      },
+      {
+        "name": "shdYawPivot",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0.08,
+          1.28,
+          0
+        ]
+      },
+      {
+        "name": "shdYawHousing",
+        "parent": "shdYawPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.075,
+          "height": 0.11
+        },
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "color": [
+          0.52,
+          0.59,
+          0.67
+        ],
+        "metalness": 0.6,
+        "roughness": 0.28
+      },
+      {
+        "name": "shdBoom",
+        "parent": "shdYawPivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.24,
+            0.07,
+            0.07
+          ]
+        },
+        "offset": [
+          0.14,
+          0,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.15,
+        "roughness": 0.35
+      },
+      {
+        "name": "shdPitchPivot",
+        "parent": "shdYawPivot",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0.26,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "shdPitchDrum",
+        "parent": "shdPitchPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.062,
+          "height": 0.11
+        },
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1.57079633,
+          0,
+          0
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.25,
+        "roughness": 0.38
+      },
+      {
+        "name": "upperArmStrut",
+        "parent": "shdPitchPivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.055,
+            0.36,
+            0.055
+          ]
+        },
+        "offset": [
+          0,
+          -0.18,
+          0
+        ],
+        "color": [
+          0.032,
+          0.042,
+          0.056
+        ],
+        "metalness": 0.3,
+        "roughness": 0.45
+      },
+      {
+        "name": "upperArmCuff",
+        "parent": "shdPitchPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.068,
+          "height": 0.11
+        },
+        "offset": [
+          0,
+          -0.2,
+          0.03
+        ],
+        "color": [
+          0.004,
+          0.45,
+          0.56
+        ],
+        "metalness": 0.1,
+        "roughness": 0.55,
+        "collision": "none"
+      },
+      {
+        "name": "elbowPivot",
+        "parent": "shdPitchPivot",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0,
+          -0.36,
+          0
+        ]
+      },
+      {
+        "name": "elbowDrum",
+        "parent": "elbowPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.054,
+          "height": 0.1
+        },
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1.57079633,
+          0,
+          0
+        ],
+        "color": [
+          0.52,
+          0.59,
+          0.67
+        ],
+        "metalness": 0.6,
+        "roughness": 0.28
+      },
+      {
+        "name": "forearmStrut",
+        "parent": "elbowPivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.34,
+            0.048,
+            0.05
+          ]
+        },
+        "offset": [
+          0.17,
+          0,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.15,
+        "roughness": 0.32
+      },
+      {
+        "name": "forearmCuff",
+        "parent": "elbowPivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.16,
+            0.065,
+            0.11
+          ]
+        },
+        "offset": [
+          0.16,
+          0.025,
+          0.02
+        ],
+        "color": [
+          0.008,
+          0.165,
+          0.52
+        ],
+        "metalness": 0.1,
+        "roughness": 0.5,
+        "collision": "none"
+      },
+      {
+        "name": "fesRing",
+        "parent": "elbowPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.058,
+          "height": 0.045
+        },
+        "offset": [
+          0.24,
+          0.02,
+          0.02
+        ],
+        "rotation": [
+          0,
+          0,
+          1.57079633
+        ],
+        "lamps": [
+          {
+            "emissive": [
+              0.04,
+              0.82,
+              0.98
+            ],
+            "offColor": [
+              0.02,
+              0.03,
+              0.04
+            ],
+            "opacity": 0.9
+          }
+        ],
+        "collision": "none"
+      },
+      {
+        "name": "wristPivot",
+        "parent": "elbowPivot",
+        "shape": {
+          "kind": "frame"
+        },
+        "offset": [
+          0.34,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "wristRing",
+        "parent": "wristPivot",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.042,
+          "height": 0.06
+        },
+        "offset": [
+          0.02,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          1.57079633
+        ],
+        "color": [
+          0.52,
+          0.59,
+          0.67
+        ],
+        "metalness": 0.6,
+        "roughness": 0.3
+      },
+      {
+        "name": "handCradle",
+        "parent": "wristPivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.13,
+            0.03,
+            0.11
+          ]
+        },
+        "offset": [
+          0.1,
+          -0.01,
+          0
+        ],
+        "color": [
+          0.004,
+          0.45,
+          0.56
+        ],
+        "metalness": 0.1,
+        "roughness": 0.45
+      },
+      {
+        "name": "fingerStrap",
+        "parent": "wristPivot",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.06,
+            0.04,
+            0.12
+          ]
+        },
+        "offset": [
+          0.13,
+          0.02,
+          0
+        ],
+        "color": [
+          0.855,
+          0.896,
+          0.94
+        ],
+        "metalness": 0.1,
+        "roughness": 0.45,
+        "collision": "none"
+      }
+    ],
+    "joints": [
+      {
+        "name": "shoulderYaw",
+        "link": "shdYawPivot",
+        "type": "revolute",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "min": -1.04719755,
+        "max": 1.04719755,
+        "servo": {
+          "maxVelocity": 2.2,
+          "maxAccel": 6,
+          "maxDecel": 10
+        }
+      },
+      {
+        "name": "shoulderPitch",
+        "link": "shdPitchPivot",
+        "type": "revolute",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "min": -0.6981317,
+        "max": 1.3962634,
+        "servo": {
+          "maxVelocity": 2.2,
+          "maxAccel": 6,
+          "maxDecel": 10
+        }
+      },
+      {
+        "name": "elbowFlex",
+        "link": "elbowPivot",
+        "type": "revolute",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "min": -0.17453293,
+        "max": 2.0943951,
+        "servo": {
+          "maxVelocity": 2.2,
+          "maxAccel": 6,
+          "maxDecel": 10
+        }
+      },
+      {
+        "name": "wristSup",
+        "link": "wristPivot",
+        "type": "revolute",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "min": -1.04719755,
+        "max": 1.04719755,
+        "servo": {
+          "maxVelocity": 2.2,
+          "maxAccel": 6,
+          "maxDecel": 10
+        }
+      }
+    ],
+    "bounds": {
+      "length": 1.25,
+      "width": 0.9,
+      "top": 1.6,
+      "bottom": 0,
+      "centerX": 0.25,
+      "centerZ": 0
+    }
+  },
+  "materials": []
+}

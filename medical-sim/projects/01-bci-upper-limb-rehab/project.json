@@ -1,0 +1,24 @@
+{
+  "version": 9,
+  "name": "BCI Upper-Limb Neuro-Rehab Exoskeleton & ADL Cobot",
+  "scene": "scene.json",
+  "packages": [
+    "parts/oip.floor-marking",
+    "parts/med.bci-eeg-station",
+    "parts/med.upper-limb-exo",
+    "parts/med.rehab-target-table",
+    "parts/med.therapy-peg",
+    "parts/oip.six-axis-robot",
+    "parts/oip.stack-light",
+    "parts/oip.shape",
+    "parts/oip.vision-camera",
+    "parts/oip.push-button"
+  ],
+  "program": [
+    "plc/program.st"
+  ],
+  "tests": [
+    "tests/clinical-bci-rehab.test.json",
+    "tests/spasm-safety-unload.test.json"
+  ]
+}

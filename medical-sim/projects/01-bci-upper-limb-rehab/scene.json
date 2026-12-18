@@ -1,0 +1,374 @@
+{
+  "version": 4,
+  "parts": [
+    {
+      "id": "clinical-zone",
+      "type": "part",
+      "packageId": "oip.floor-marking",
+      "position": [
+        0.3,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "params": {
+        "length": 5.2,
+        "width": 4.4,
+        "style": "border",
+        "borderWidth": 0.12,
+        "primaryColor": "#0ea5e9"
+      }
+    },
+    {
+      "id": "bci-station",
+      "type": "part",
+      "packageId": "med.bci-eeg-station",
+      "position": [
+        -1.05,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "params": {
+        "cycleSeconds": 16
+      }
+    },
+    {
+      "id": "upper-exo",
+      "type": "part",
+      "packageId": "med.upper-limb-exo",
+      "position": [
+        -0.72,
+        0,
+        0.62
+      ],
+      "rotationY": -0.314159,
+      "params": {}
+    },
+    {
+      "id": "rehab-table",
+      "type": "part",
+      "packageId": "med.rehab-target-table",
+      "position": [
+        0.35,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "params": {}
+    },
+    {
+      "id": "adl-cup",
+      "type": "part",
+      "packageId": "med.therapy-peg",
+      "position": [
+        0.35,
+        0.912,
+        -0.36
+      ],
+      "rotationY": 0,
+      "params": {}
+    },
+    {
+      "id": "assistive-cobot",
+      "type": "part",
+      "packageId": "oip.six-axis-robot",
+      "position": [
+        1.42,
+        0,
+        0
+      ],
+      "rotationY": 0,
+      "params": {
+        "speed": 95,
+        "accel": 240,
+        "scale": 0.62,
+        "tool": "gripper",
+        "commandTag": "Cobot_Job",
+        "executeTag": "Cobot_Exec",
+        "doneTag": "Cobot_Done",
+        "readyTag": "Cobot_Ready",
+        "busyTag": "Cobot_Busy",
+        "faultTag": "Cobot_Fault",
+        "resetTag": "Cobot_Reset",
+        "enableTag": "Cobot_Enable",
+        "stopTag": "Cobot_SafeCircuit",
+        "waypoints": [
+          [
+            0,
+            -16,
+            68,
+            0,
+            118,
+            0
+          ],
+          [
+            -18.34,
+            2.75,
+            60.47,
+            0,
+            116.77,
+            0
+          ],
+          [
+            -18.34,
+            -4.87,
+            94.01,
+            0,
+            90.86,
+            0
+          ],
+          [
+            18.85,
+            2.75,
+            60.47,
+            0,
+            116.77,
+            0
+          ],
+          [
+            18.85,
+            -4.87,
+            94.01,
+            0,
+            90.86,
+            0
+          ]
+        ],
+        "waypointNames": "Home\nAbovePadA\nPickPadA\nAbovePadB\nPickPadB",
+        "jobs": [
+          [
+            1,
+            1,
+            1,
+            1,
+            100
+          ],
+          [
+            1,
+            1,
+            2,
+            0,
+            60
+          ],
+          [
+            1,
+            2,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            3,
+            0.25,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            80
+          ],
+          [
+            1,
+            1,
+            3,
+            1,
+            90
+          ],
+          [
+            1,
+            1,
+            4,
+            0,
+            60
+          ],
+          [
+            1,
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            3,
+            0.2,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            3,
+            1,
+            90
+          ],
+          [
+            1,
+            1,
+            0,
+            0,
+            100
+          ],
+          [
+            2,
+            1,
+            3,
+            1,
+            100
+          ],
+          [
+            2,
+            1,
+            4,
+            0,
+            60
+          ],
+          [
+            2,
+            2,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            3,
+            0.25,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            3,
+            1,
+            80
+          ],
+          [
+            2,
+            1,
+            1,
+            1,
+            90
+          ],
+          [
+            2,
+            1,
+            2,
+            0,
+            60
+          ],
+          [
+            2,
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            3,
+            0.2,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            1,
+            90
+          ],
+          [
+            2,
+            1,
+            0,
+            0,
+            100
+          ]
+        ],
+        "jobNames": "Transfer A to B\nTransfer B to A",
+        "pose": [
+          [
+            0,
+            -16,
+            68,
+            0,
+            118,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "nurse-beacon",
+      "type": "part",
+      "packageId": "oip.stack-light",
+      "position": [
+        -1.05,
+        0,
+        1.45
+      ],
+      "rotationY": 0,
+      "params": {
+        "segments": 4,
+        "tag": "Beacon_Mask"
+      }
+    },
+    {
+      "id": "estop-pedestal",
+      "type": "part",
+      "packageId": "oip.shape",
+      "position": [
+        -0.35,
+        0,
+        -1.35
+      ],
+      "rotationY": 0,
+      "params": {
+        "length": 0.26,
+        "width": 0.26,
+        "height": 0.92,
+        "color": "#dce4ee"
+      }
+    },
+    {
+      "id": "mocap-cam",
+      "type": "part",
+      "packageId": "oip.vision-camera",
+      "position": [
+        0.35,
+        0,
+        -1.85
+      ],
+      "rotationY": 0,
+      "params": {
+        "mountHeight": 2.35,
+        "tiltDeg": 22
+      }
+    },
+    {
+      "id": "estop-btn",
+      "type": "part",
+      "packageId": "oip.push-button",
+      "position": [
+        -0.35,
+        0.95,
+        -1.335
+      ],
+      "rotationY": 0,
+      "params": {
+        "emergencyStop": true,
+        "text": "E-STOP",
+        "tag": "EStop_OK"
+      },
+      "rotationX": -1.570796,
+      "parent": "estop-pedestal"
+    }
+  ]
+}

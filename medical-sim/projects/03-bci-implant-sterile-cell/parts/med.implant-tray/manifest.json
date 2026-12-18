@@ -1,0 +1,144 @@
+{
+  "id": "med.implant-tray",
+  "name": "BCI Implant Sterile Cassette",
+  "category": "Products",
+  "description": "ISO-5 sterile polycarbonate carrier cassette housing a 64-channel neural micro-electrode implant array with traceability attributes.",
+  "cargo": {
+    "friction": 0.48,
+    "massParam": "mass",
+    "colorParam": "color"
+  },
+  "geometry": {
+    "kind": "rig",
+    "links": [
+      {
+        "name": "trayBody",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.34,
+            0.08,
+            0.28
+          ]
+        },
+        "offset": [
+          0,
+          -0.03,
+          0
+        ],
+        "color": [
+          0.9,
+          0.94,
+          0.97
+        ],
+        "metalness": 0.08,
+        "roughness": 0.35
+      },
+      {
+        "name": "batchTrim",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.346,
+            0.024,
+            0.286
+          ]
+        },
+        "offset": [
+          0,
+          -0.055,
+          0
+        ],
+        "colorParam": "color",
+        "metalness": 0.1,
+        "roughness": 0.45,
+        "collision": "none"
+      },
+      {
+        "name": "neuralWafer",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.16,
+            0.018,
+            0.14
+          ]
+        },
+        "offset": [
+          0,
+          0.018,
+          0
+        ],
+        "color": [
+          0.035,
+          0.048,
+          0.068
+        ],
+        "metalness": 0.55,
+        "roughness": 0.22,
+        "collision": "none"
+      },
+      {
+        "name": "goldContacts",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.11,
+            0.022,
+            0.09
+          ]
+        },
+        "offset": [
+          0,
+          0.02,
+          0
+        ],
+        "color": [
+          0.85,
+          0.62,
+          0.12
+        ],
+        "metalness": 0.85,
+        "roughness": 0.2,
+        "collision": "none"
+      },
+      {
+        "name": "sterileLid",
+        "shape": {
+          "kind": "box",
+          "size": [
+            0.32,
+            0.06,
+            0.26
+          ]
+        },
+        "offset": [
+          0,
+          0.04,
+          0
+        ],
+        "color": [
+          0.22,
+          0.78,
+          0.96
+        ],
+        "opacity": 0.38,
+        "outline": [
+          0.18,
+          0.72,
+          0.92
+        ],
+        "metalness": 0.05,
+        "roughness": 0.15
+      }
+    ],
+    "joints": [],
+    "bounds": {
+      "length": 0.36,
+      "width": 0.3,
+      "top": 0.075,
+      "bottom": -0.075
+    }
+  },
+  "materials": []
+}

@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NeuroTwin BCI × Open Industry Project — 医学与脑机康复数字孪生控制台</title>
+  <style>
+    :root {
+      --bg: #070d17;
+      --panel: #0e1829;
+      --panel2: #122036;
+      --border: #1e3354;
+      --text: #e6f0ff;
+      --muted: #8aa3c7;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --violet: #8b5cf6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #0d213d 0%, var(--bg) 58%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 13, 23, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--cyan); box-shadow: 0 0 12px var(--cyan);
+    }
+    h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: 0.3px; }
+    .subtitle { font-size: 12px; color: var(--muted); }
+    .status-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--panel2); border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill.ok { border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
+    .pill.warn { border-color: rgba(245,158,11,0.5); color: #fcd34d; }
+    main { max-width: 1440px; margin: 0 auto; padding: 22px 28px 40px; display: grid; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: linear-gradient(180deg, rgba(18,32,54,0.92), rgba(14,24,41,0.95));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .card h2 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600;
+      background: rgba(6,182,212,0.16); color: #67e8f9; border: 1px solid rgba(6,182,212,0.35);
+    }
+    .badge.green { background: rgba(16,185,129,0.16); color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+    .badge.violet { background: rgba(139,92,246,0.18); color: #c4b5fd; border-color: rgba(139,92,246,0.38); }
+    .desc { font-size: 13px; color: var(--muted); line-height: 1.55; margin: 0 0 12px; }
+    .thumb {
+      width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px;
+      border: 1px solid var(--border); background: #050a12; margin-bottom: 12px; display: block;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button, a.btn {
+      appearance: none; border: 1px solid var(--border); background: #162844; color: var(--text);
+      padding: 8px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;
+    }
+    button:hover, a.btn:hover { background: #1f375c; border-color: var(--cyan); transform: translateY(-1px); }
+    button.primary, a.btn.primary { background: linear-gradient(135deg, #0284c7, #06b6d4); border-color: transparent; color: #041320; }
+    button.green { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
+    button.amber { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.5); color: #fcd34d; }
+    button.danger { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.55); color: #fca5a5; }
+    canvas { width: 100%; height: 220px; background: #050a12; border-radius: 10px; border: 1px solid var(--border); display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .kpi {
+      background: rgba(7, 13, 23, 0.72); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .kpi .k { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi .v { font-size: 18px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; color: #7dd3fc; }
+    .log-box {
+      height: 190px; overflow-y: auto; background: #050a12; border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-family: "Consolas", monospace; font-size: 12px; line-height: 1.5;
+    }
+    .log-line { color: #cbd5e1; }
+    .log-line .ts { color: #64748b; margin-right: 8px; }
+    .log-line .k-write { color: #38bdf8; }
+    .log-line .k-connect { color: #34d399; }
+    .guide-bar {
+      background: rgba(6,182,212,0.08); border: 1px dashed rgba(6,182,212,0.4);
+      border-radius: 10px; padding: 12px 16px; font-size: 12.5px; color: #bae6fd; line-height: 1.6;
+    }
+    code { background: rgba(15,23,42,0.9); padding: 2px 6px; border-radius: 4px; color: #67e8f9; font-family: "Consolas", monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="dot"></div>
+      <div>
+        <h1>NeuroTwin BCI × Open Industry Project</h1>
+        <div class="subtitle">脑机接口与康复医疗数字孪生仿真平台 · IEC 61131-3 实时控制 + Jolt 物理 + MQTT 神经信号桥接</div>
+      </div>
+    </div>
+    <div class="status-bar">
+      <span class="pill ok" id="brokerPill">MQTT Broker: ws://127.0.0.1:9001</span>
+      <span class="pill warn" id="oipStatusPill">OIP Simulator: 等待连接</span>
+      <a class="btn primary" href="http://127.0.0.1:5173/app/" target="_blank">打开 OIP 3D 编辑器</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="guide-bar">
+      <strong>实时脑机闭环联调步骤：</strong>
+      1) 点击下方任意医学仿真场景的 <strong>「在 OIP 中一键加载」</strong>，进入 3D 仿真编辑器并点击 <strong>Play</strong>；
+      2) 如需实时手动注入脑电/痉挛/跌倒事件：在 OIP 菜单打开 <code>Simulation → Controller Properties → MQTT publisher</code>，填入 Broker 地址 <code>ws://127.0.0.1:9001</code>，Topic 保持 <code>oip</code>，勾选 <code>Publish the program's variables</code>，即可在此控制台实现 <strong>60fps 神经信号闭环控制与实时临床遥测</strong>！
+    </div>
+
+    <!-- Three Medical Simulation Scenario Cards -->
+    <section class="grid-3">
+      <div class="card">
+        <h2><span>01 · BCI 上肢神经康复外骨骼工作站</span><span class="badge">MI-BCI + FES</span></h2>
+        <img class="thumb" src="/media/01-bci-upper-limb-rehab-iso.png" alt="Scenario 1 Preview" onerror="this.style.display='none'" />
+        <p class="desc">64导运动想象脑电解码器 + 4自由度上肢按需助力（AAN）外骨骼 + 物理测力ADL康复桌 + 6轴协作辅具机械臂。内置 400ms 置信度门控与 sEMG 痉挛柔顺卸载安全看门狗。</p>
+        <div class="btn-row">
+          <a class="btn primary" href="http://127.0.0.1:5173/app/?open=/medical-demos/01-bci-upper-limb-rehab.oip" target="_blank">在 OIP 中一键加载</a>
+          <a class="btn" href="/media/01-bci-upper-limb-rehab.mp4" target="_blank">播放 3D 仿真视频</a>
+        </div>
+        <div class="btn-row">
+          <button class="green" onclick="injectS1Reach()">注入：运动想象伸臂 (92%)</button>
+          <button onclick="injectS1Grasp()">注入：抓握 + FES 刺激</button>
+          <button class="danger" onclick="injectS1Spasm()">注入：sEMG 痉挛突发 (94%)</button>
+          <button class="amber" onclick="injectS1Recover()">平稳恢复 / 切回自动</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>02 · BCI 减重步态与平衡康复系统</span><span class="badge green">BWS + PLCopen</span></h2>
+        <img class="thumb" src="/media/02-bci-gait-rehab-suite-iso.png" alt="Scenario 2 Preview" onerror="this.style.display='none'" />
+        <p class="desc">天花板3轴 PLCopen 减重悬吊天车 + 跑台速度闭环同步 + 双下肢外骨骼步态训练器 + 踝背屈 FES + 双侧防跌倒安全光幕。支持骨盆摇摆 30ms 瞬时防跌倒捕获。</p>
+        <div class="btn-row">
+          <a class="btn primary" href="http://127.0.0.1:5173/app/?open=/medical-demos/02-bci-gait-rehab-suite.oip" target="_blank">在 OIP 中一键加载</a>
+          <a class="btn" href="/media/02-bci-gait-rehab-suite.mp4" target="_blank">播放 3D 仿真视频</a>
+        </div>
+        <div class="btn-row">
+          <button class="green" onclick="injectS2Walk(0.45, false)">注入：BCI 慢速步行</button>
+          <button onclick="injectS2Walk(0.75, true)">注入：快走 + 踝背屈 FES</button>
+          <button class="danger" onclick="injectS2Fall()">注入：骨盆失衡跌倒 (88mm)</button>
+          <button class="amber" onclick="injectS2Auto()">恢复平稳 / 切回自动</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>03 · ISO-5 BCI 植入体无菌质检分拣线</span><span class="badge violet">ISO-13485 + AGV</span></h2>
+        <img class="thumb" src="/media/03-bci-implant-sterile-cell-iso.png" alt="Scenario 3 Preview" onerror="this.style.display='none'" />
+        <p class="desc">全自动 64 通道微电极植入体伺服阻抗质检门 + 254nm UV-C 灭菌隧道 + 双物理属性光电隔离分拣 + 智慧医院洁净 AGV 配送至神经外科/康复病区。</p>
+        <div class="btn-row">
+          <a class="btn primary" href="http://127.0.0.1:5173/app/?open=/medical-demos/03-bci-implant-sterile-cell.oip" target="_blank">在 OIP 中一键加载</a>
+          <a class="btn" href="/media/03-bci-implant-sterile-cell.mp4" target="_blank">播放 3D 仿真视频</a>
+        </div>
+        <div class="btn-row">
+          <button class="danger" onclick="injectS3Fault(true)">注入：微电极开路阻抗故障</button>
+          <button class="green" onclick="injectS3Fault(false)">恢复正常阻抗质检</button>
+          <button class="amber" onclick="setTags([{tag:'Cleanroom_AutoRun',value:false}])">产线暂停</button>
+          <button onclick="setTags([{tag:'Cleanroom_AutoRun',value:true}])">恢复运行</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live EEG/EMG Oscilloscope + Telemetry Panel -->
+    <section class="grid-2">
+      <div class="card">
+        <h2><span>实时多导 EEG (Mu/Beta ERD) & sEMG 神经生理信号仿真</span><span class="badge" id="eegModeTag">模式：正常节律</span></h2>
+        <canvas id="eegCanvas" width="840" height="220"></canvas>
+        <div class="kpi-grid" id="telemetryGrid">
+          <div class="kpi"><div class="k">OIP 状态</div><div class="v" id="kStatus">OFFLINE</div></div>
+          <div class="kpi"><div class="k">活跃 MQTT 标签</div><div class="v" id="kTagCount">0</div></div>
+          <div class="kpi"><div class="k">BCI 意图置信度</div><div class="v" id="kConf">-- %</div></div>
+          <div class="kpi"><div class="k">sEMG 痉挛水平</div><div class="v" id="kSpasm">-- %</div></div>
+          <div class="kpi"><div class="k">外骨骼肩/肘角</div><div class="v" id="kExo">--°</div></div>
+          <div class="kpi"><div class="k">步态步数 / BWS</div><div class="v" id="kGait">--</div></div>
+          <div class="kpi"><div class="k">微电极阻抗 QC</div><div class="v" id="kQc">-- kΩ</div></div>
+          <div class="kpi"><div class="k">无菌放行 / 隔离</div><div class="v" id="kClean">-- / --</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>MQTT 实时神经指令与临床事件日志</span><span class="badge" id="clientCountBadge">0 客户端</span></h2>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const tags = {}
+    let waveState = 'normal' // normal | mi | spasm | sway
+    const logBox = document.getElementById('logBox')
+
+    function appendLog(entry) {
+      const div = document.createElement('div')
+      div.className = 'log-line'
+      div.innerHTML = `<span class="ts">[${entry.ts}]</span><span class="k-${entry.kind}">${entry.kind.toUpperCase()}</span> ${entry.msg}`
+      logBox.appendChild(div)
+      logBox.scrollTop = logBox.scrollHeight
+    }
+
+    function pickTag(name) {
+      return tags[`oip/tags/${name}`] ?? tags[`oip/tags/Main/${name}`]
+    }
+
+    function refreshTelemetry() {
+      const status = (tags['oip/status'] || 'offline').toUpperCase()
+      document.getElementById('kStatus').textContent = status
+      const pill = document.getElementById('oipStatusPill')
+      pill.textContent = 'OIP Simulator: ' + status
+      pill.className = 'pill ' + (status === 'RUNNING' ? 'ok' : 'warn')
+
+      const tagKeys = Object.keys(tags).filter((k) => k.startsWith('oip/tags/'))
+      document.getElementById('kTagCount').textContent = String(tagKeys.length)
+
+      const conf = pickTag('BCI_Confidence')
+      const spasm = pickTag('EMG_Spasm')
+      const shd = pickTag('Exo_ActShdPitch')
+      const elb = pickTag('Exo_ActElbow')
+      const steps = pickTag('Gait_Steps')
+      const bws = pickTag('Gait_BWS_Pct')
+      const kohm = pickTag('QC_ImpedanceKOhm')
+      const pass = pickTag('SterilePass_Count')
+      const quar = pickTag('Quarantine_Count')
+
+      if (conf !== undefined) document.getElementById('kConf').textContent = Number(conf).toFixed(1) + ' %'
+      if (spasm !== undefined) document.getElementById('kSpasm').textContent = Number(spasm).toFixed(1) + ' %'
+      if (shd !== undefined || elb !== undefined) {
+        document.getElementById('kExo').textContent = `${Number(shd || 0).toFixed(0)}° / ${Number(elb || 0).toFixed(0)}°`
+      }
+      if (steps !== undefined || bws !== undefined) {
+        document.getElementById('kGait').textContent = `${steps || 0}步 / ${Number(bws || 0).toFixed(0)}%`
+      }
+      if (kohm !== undefined) document.getElementById('kQc').textContent = Number(kohm).toFixed(1) + ' kΩ'
+      if (pass !== undefined || quar !== undefined) {
+        document.getElementById('kClean').textContent = `${pass || 0} / ${quar || 0}`
+      }
+    }
+
+    async function setTags(writes) {
+      await fetch('/api/set', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix: 'oip', writes }),
+      })
+    }
+
+    function setWaveMode(mode, label) {
+      waveState = mode
+      document.getElementById('eegModeTag').textContent = '模式：' + label
+    }
+
+    function injectS1Reach() {
+      setWaveMode('mi', '运动想象 Mu-ERD 触发伸臂')
+      setTags([
+        { tag: 'MQTT_BCI_Override', value: true },
+        { tag: 'MQTT_BCI_Intent', value: 1 },
+        { tag: 'MQTT_BCI_Conf', value: 92.5 },
+        { tag: 'MQTT_EMG_Spasm', value: 16.0 },
+      ])
+    }
+    function injectS1Grasp() {
+      setWaveMode('mi', '运动想象抓握 + FES 刺激')
+      setTags([
+        { tag: 'MQTT_BCI_Override', value: true },
+        { tag: 'MQTT_BCI_Intent', value: 2 },
+        { tag: 'MQTT_BCI_Conf', value: 94.0 },
+        { tag: 'MQTT_EMG_Spasm', value: 22.0 },
+      ])
+    }
+    function injectS1Spasm() {
+      setWaveMode('spasm', '⚠ sEMG 痉挛爆发 -> 柔顺卸载')
+      setTags([
+        { tag: 'MQTT_BCI_Override', value: true },
+        { tag: 'MQTT_BCI_Intent', value: 4 },
+        { tag: 'MQTT_BCI_Conf', value: 35.0 },
+        { tag: 'MQTT_EMG_Spasm', value: 94.0 },
+      ])
+    }
+    function injectS1Recover() {
+      setWaveMode('normal', '正常基线 / 自动临床协议')
+      setTags([
+        { tag: 'MQTT_EMG_Spasm', value: 10.0 },
+        { tag: 'MQTT_BCI_Intent', value: 0 },
+        { tag: 'MQTT_BCI_Override', value: false },
+      ])
+    }
+
+    function injectS2Walk(speed, dorsi) {
+      setWaveMode('mi', dorsi ? 'BCI 步态 + 踝背屈 FES' : 'BCI 稳定步态步行')
+      setTags([
+        { tag: 'MQTT_Gait_Override', value: true },
+        { tag: 'MQTT_Gait_Walk', value: true },
+        { tag: 'MQTT_Gait_Speed', value: speed },
+        { tag: 'MQTT_Gait_Dorsi', value: dorsi },
+        { tag: 'MQTT_Gait_SwayMm', value: 18.0 },
+      ])
+    }
+    function injectS2Fall() {
+      setWaveMode('sway', '⚠ 骨盆失衡 88mm -> 防跌倒捕获')
+      setTags([
+        { tag: 'MQTT_Gait_Override', value: true },
+        { tag: 'MQTT_Gait_SwayMm', value: 88.0 },
+      ])
+    }
+    function injectS2Auto() {
+      setWaveMode('normal', '正常平衡 / 自动临床步态')
+      setTags([
+        { tag: 'MQTT_Gait_SwayMm', value: 15.0 },
+        { tag: 'MQTT_Gait_Override', value: false },
+      ])
+    }
+    function injectS3Fault(on) {
+      setWaveMode(on ? 'spasm' : 'normal', on ? '⚠ 注入微电极阻抗故障' : 'ISO-5 正常质检')
+      setTags([{ tag: 'MQTT_QC_InjectFault', value: on }])
+    }
+
+    // Live SSE connection to local broker
+    const ev = new EventSource('/api/events')
+    ev.addEventListener('init', (e) => {
+      const d = JSON.parse(e.data)
+      Object.assign(tags, d.tags || {})
+      document.getElementById('clientCountBadge').textContent = `${d.clients} 客户端`
+      ;(d.logs || []).forEach(appendLog)
+      refreshTelemetry()
+    })
+    ev.addEventListener('mqtt', (e) => {
+      const d = JSON.parse(e.data)
+      tags[d.topic] = d.payload
+      refreshTelemetry()
+    })
+    ev.addEventListener('clients', (e) => {
+      const d = JSON.parse(e.data)
+      document.getElementById('clientCountBadge').textContent = `${d.count} 客户端`
+    })
+    ev.addEventListener('log', (e) => appendLog(JSON.parse(e.data)))
+
+    // 60fps Synthetic 6-Ch EEG + sEMG Oscilloscope
+    const canvas = document.getElementById('eegCanvas')
+    const ctx = canvas.getContext('2d')
+    const channels = [
+      { name: 'C3 (Mu 10Hz)', color: '#06b6d4', freq: 10 },
+      { name: 'C4 (Mu 10Hz)', color: '#38bdf8', freq: 10.4 },
+      { name: 'Cz (Beta 20Hz)', color: '#818cf8', freq: 20 },
+      { name: 'FCz (MRCP)', color: '#34d399', freq: 4.5 },
+      { name: 'sEMG Flexor', color: '#f59e0b', freq: 38 },
+    ]
+    let phase = 0
+    function drawWaveforms() {
+      const W = canvas.width, H = canvas.height
+      ctx.fillStyle = '#050a12'
+      ctx.fillRect(0, 0, W, H)
+
+      // Subtle clinical oscilloscope grid
+      ctx.strokeStyle = 'rgba(30, 51, 84, 0.45)'
+      ctx.lineWidth = 1
+      for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke() }
+      for (let y = 0; y < H; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
+
+      phase += 0.045
+      channels.forEach((ch, idx) => {
+        const y0 = 26 + idx * 42
+        ctx.fillStyle = '#8aa3c7'
+        ctx.font = '11px Consolas, monospace'
+        ctx.fillText(ch.name, 10, y0 - 8)
+
+        ctx.strokeStyle = waveState === 'spasm' && idx === 4 ? '#ef4444' : ch.color
+        ctx.lineWidth = idx === 4 && waveState === 'spasm' ? 2.2 : 1.5
+        ctx.beginPath()
+        for (let x = 110; x < W - 8; x += 2) {
+          const t = phase + x * 0.028
+          let amp = 10
+          if (idx < 2 && waveState === 'mi') amp = 3.5 // Mu-band ERD desynchronization!
+          if (idx === 2 && waveState === 'mi') amp = 13.5 // Beta rebound/focus
+          if (idx === 4) amp = waveState === 'spasm' ? 17 : waveState === 'mi' ? 7.5 : 2.8
+          if (idx === 3 && waveState === 'sway') amp = 16
+          const noise = Math.sin(t * 7.3 + idx * 1.7) * 0.35 + Math.cos(t * 13.1 - idx) * 0.25
+          const y = y0 + (Math.sin(t * (ch.freq * 0.16)) + noise) * amp
+          if (x === 110) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+      })
+      requestAnimationFrame(drawWaveforms)
+    }
+    drawWaveforms()
+  </script>
+</body>
+</html>

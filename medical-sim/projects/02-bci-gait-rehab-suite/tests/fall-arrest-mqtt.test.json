@@ -1,0 +1,40 @@
+{
+  "name": "External MQTT sway perturbation immediately halts treadmill, engages BWS fall-arrest lift, and recovers when stabilized",
+  "duration": 14,
+  "inputs": [
+    { "at": 0.4, "tag": "MQTT_Gait_Override", "value": true },
+    { "at": 0.4, "tag": "MQTT_Gait_Walk", "value": true },
+    { "at": 0.4, "tag": "MQTT_Gait_Speed", "value": 0.65 },
+    { "at": 0.4, "tag": "MQTT_Gait_Dorsi", "value": true },
+    { "at": 0.4, "tag": "MQTT_Gait_SwayMm", "value": 18.0 },
+    { "at": 5.0, "tag": "MQTT_Gait_SwayMm", "value": 88.0 },
+    { "at": 7.5, "tag": "MQTT_Gait_SwayMm", "value": 14.0 }
+  ],
+  "checks": [
+    {
+      "at": 3.5,
+      "tag": "Treadmill_Running",
+      "equals": true
+    },
+    {
+      "at": 5.8,
+      "tag": "Gait_FallArrest",
+      "equals": true
+    },
+    {
+      "at": 5.8,
+      "tag": "Treadmill_Run",
+      "equals": false
+    },
+    {
+      "at": 11.5,
+      "tag": "Gait_FallArrest",
+      "equals": false
+    },
+    {
+      "at": 12.5,
+      "tag": "Treadmill_Running",
+      "equals": true
+    }
+  ]
+}

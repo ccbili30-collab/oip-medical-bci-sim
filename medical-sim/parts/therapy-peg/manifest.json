@@ -1,0 +1,103 @@
+{
+  "id": "med.therapy-peg",
+  "name": "Rehab ADL Training Cup",
+  "category": "Products",
+  "description": "Weighted ergonomic ADL rehabilitation training cylinder with cobalt grip band for functional reaching and force-pad transfer.",
+  "cargo": {
+    "friction": 0.55,
+    "massParam": "mass",
+    "colorParam": "color"
+  },
+  "geometry": {
+    "kind": "rig",
+    "links": [
+      {
+        "name": "body",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.065,
+          "height": 0.22
+        },
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "color": [
+          0.88,
+          0.92,
+          0.96
+        ],
+        "metalness": 0.1,
+        "roughness": 0.35
+      },
+      {
+        "name": "gripBand",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.069,
+          "height": 0.1
+        },
+        "offset": [
+          0,
+          0.01,
+          0
+        ],
+        "colorParam": "color",
+        "metalness": 0.08,
+        "roughness": 0.55,
+        "collision": "none"
+      },
+      {
+        "name": "topRim",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.07,
+          "height": 0.018
+        },
+        "offset": [
+          0,
+          0.105,
+          0
+        ],
+        "color": [
+          0.55,
+          0.62,
+          0.7
+        ],
+        "metalness": 0.6,
+        "roughness": 0.28,
+        "collision": "none"
+      },
+      {
+        "name": "basePlate",
+        "shape": {
+          "kind": "cylinder",
+          "radius": 0.072,
+          "height": 0.022
+        },
+        "offset": [
+          0,
+          -0.102,
+          0
+        ],
+        "color": [
+          0.55,
+          0.62,
+          0.7
+        ],
+        "metalness": 0.6,
+        "roughness": 0.3,
+        "collision": "none"
+      }
+    ],
+    "joints": [],
+    "bounds": {
+      "length": 0.15,
+      "width": 0.15,
+      "top": 0.115,
+      "bottom": -0.115
+    }
+  },
+  "materials": []
+}
