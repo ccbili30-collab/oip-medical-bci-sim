@@ -15,15 +15,15 @@
     "dist": "npm run licenses && electron-builder"
   },
   "devDependencies": {
-    "electron": "^45.5.0",
+    "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
-    "koffi": "3.3.8",
-    "node-opcua-certificate-manager": "2.187.35",
-    "node-opcua-client": "2.188.1",
-    "node-opcua-server": "2.188.1"
+    "koffi": "3.5.0",
+    "node-opcua-certificate-manager": "2.195.0",
+    "node-opcua-client": "2.196.0",
+    "node-opcua-server": "2.196.0"
   },
   "build": {
     "appId": "org.openindustryproject.simulator",
